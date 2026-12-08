@@ -11,16 +11,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@cfworker/json-schema": "^4.1.6",
+    "@cfworker/json-schema": "^4.1.8",
     "@latino-canon/core": "workspace:*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261127.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
     "vite": "^7.3.8",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.171.0"
   }
 }
