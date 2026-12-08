@@ -16,7 +16,7 @@
     "eval:groundedness": "pnpm --filter @latino-canon/eval run groundedness"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261202.1",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@eslint/js": "^9.0.0",
     "@types/node": "^22.20.7",
     "@typescript-eslint/eslint-plugin": "^8.74.0",
