@@ -1,6 +1,13 @@
 # Latino Canon
 
-A Spotify-like search experience for Latino-led films and series — curate, index, and
+[![Retrieval eval](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/eval-retrieval.yml/badge.svg)](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/eval-retrieval.yml)
+[![Security audit](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/security-audit.yml/badge.svg)](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/security-audit.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**337 Latino-led films and series, searchable by title, person or half-remembered plot in English
+or Spanish: 0.83 recall@5 on a 97-query golden set, at $0 a month on Cloudflare's free tier.**
+
+A Spotify-like search experience for Latino-led films and series: curate, index, and
 surface Latino-focused cinema and TV with rich context and fast, intuitive search.
 
 This repo is an **AI-engineering reference project**: every AI component runs on
@@ -85,16 +92,16 @@ or PR that shows it, with the number it moved.
 
 | Concern | Choice | Why it's the right default (and free-tier safe) |
 |---|---|---|
-| Compute | **Cloudflare Workers** | 100k req/day free. One runtime for app, API, and pipelines — no cold-start tax, no separate Python host. |
+| Compute | **Cloudflare Workers** | 100k req/day free. One runtime for app, API, and pipelines, with no cold-start tax, no separate Python host. |
 | Frontend | **Next.js 15 (App Router) on Workers via [OpenNext](https://opennext.js.org/cloudflare)**, React 19, Tailwind 4 | Server components for SEO on title pages; Cloudflare's currently-recommended Next path (not `next-on-pages`). UI primitives are CVA + lucide icons, no component-library dependency. |
-| API | **Hono on Workers** | Tiny, typed, fast router. Kept as its own worker so "AI services" is a real boundary — independently deployable and observable. `web` calls it over a **service binding** (no public round-trip). |
+| API | **Hono on Workers** | Tiny, typed, fast router. Kept as its own worker so "AI services" is a real boundary: independently deployable and observable. `web` calls it over a **service binding** (no public round-trip). |
 | Relational data | **D1 (SQLite)** | 500 MB / 5M row-reads per day free. Holds titles, people, credits, tags, blurbs, collections. |
-| Lexical search | **D1 FTS5** | BM25 full-text ranking built into D1 — no separate Meilisearch/Elastic host to pay for. |
-| Semantic search | **Vectorize** | Managed vector DB, free tier covers this corpus size. `bge-m3` embeddings (1024-dim, **multilingual** — EN + ES synopses). |
+| Lexical search | **D1 FTS5** | BM25 full-text ranking built into D1, so there's no separate Meilisearch/Elastic host to pay for. |
+| Semantic search | **Vectorize** | Managed vector DB, free tier covers this corpus size. `bge-m3` embeddings (1024-dim, **multilingual**: EN + ES synopses). |
 | Hybrid ranking | **Reciprocal Rank Fusion in the Worker** | Combine BM25 + cosine lists deterministically. No reranker service. |
-| LLM inference | **Workers AI** | Runtime path (query rewriting) and offline path (classification, blurb generation) both run on Workers AI (10k neurons/day free) — no closed-model provider, deployed app costs $0. |
+| LLM inference | **Workers AI** | Runtime path (query rewriting) and offline path (classification, blurb generation) both run on Workers AI (10k neurons/day free). No closed-model provider; the deployed app costs $0. |
 | LLM observability | **AI Gateway** | Free. Caching, logging, and per-request metadata in front of Workers AI. |
-| Async pipelines | **Workflows + Cron Triggers** | Queues require Workers Paid — Workflows are free-tier eligible and give durable, retriable multi-step ingestion. |
+| Async pipelines | **Workflows + Cron Triggers** | Queues require Workers Paid; Workflows are free-tier eligible and give durable, retriable multi-step ingestion. |
 | Object storage | **R2** | 10 GB free, zero egress. Ingest caches posters there and the api serves them from `/posters`, so we don't hot-link TMDB. |
 | Cache | **KV** | Search and curation-agent result caches (checked before any AI call), plus the agent's per-client and daily call counters. |
 | Abuse / cost control | **Rate Limiting binding** | 30 requests/min per client on `/search`, in front of every AI call. No KV writes per request (the free tier allows 1,000/day). |
@@ -164,7 +171,7 @@ Code: `claude mcp add --transport http latino-canon <url>`. Tools, design and co
 
 ## The core modeling problem
 
-"Latino-focused" is not a genre tag — it needs an explicit, defensible operationalization.
+"Latino-focused" is not a genre tag; it needs an explicit, defensible operationalization.
 `packages/core/src/taxonomy.ts` defines it:
 
 | `inclusion_type` | Meaning | Example |
@@ -172,7 +179,7 @@ Code: `claude mcp add --transport http latino-canon <url>`. Tools, design and co
 | `led_by` | Latino director / showrunner in creative control | *Real Women Have Curves* (Patricia Cardoso) |
 | `created_by` | Latino writer(s) / creator(s) of the work | *One Day at a Time* (Gloria Calderón Kellett) |
 | `about_community` | Centers Latino characters / experience regardless of authorship | *Coco* |
-| `breakthrough` | A "first" — representation, award, box office milestone | *Selena* |
+| `breakthrough` | A "first": representation, award, box office milestone | *Selena* |
 | `starring` | A Latino actor holds the lead or title role | *No Manches Frida* (Martha Higareda) |
 | `produced_by` | A Latino producer held significant creative or executive control | *Suárez* (Wilmer Valderrama) |
 
@@ -180,7 +187,7 @@ The full policy, with edge cases and past rulings, is `apps/ingest/src/seed/CRIT
 Every title carries ≥1 `inclusion_type` tag plus theme tags. The classifier produces
 these with a confidence score (`source = 'model'`); an editor can override
 (`source = 'editor'`); seed titles are trusted (`source = 'seed'`). The UI shows the tag
-on the card — it's the visible output of the model.
+on the card, since it's the visible output of the model.
 
 ---
 
@@ -215,9 +222,9 @@ cp apps/web/.dev.vars.example apps/web/.dev.vars         # optional: local devel
 
 `TMDB_API_KEY` (free, [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)) and
 `OMDB_API_KEY` (free tier, [omdbapi.com/apikey.aspx](https://www.omdbapi.com/apikey.aspx)) are
-only used by `apps/ingest` — the resolve/fetch step of the Workflow. `wrangler dev` loads
+only used by `apps/ingest`, in the resolve/fetch step of the Workflow. `wrangler dev` loads
 `.dev.vars` automatically; for a deployed worker, set the same keys with
-`wrangler secret put TMDB_API_KEY` (see [infra/README.md](infra/README.md)) instead —
+`wrangler secret put TMDB_API_KEY` (see [infra/README.md](infra/README.md)) instead:
 `.dev.vars` is gitignored and never used in production.
 
 Create the Cloudflare resources (see [infra/README.md](infra/README.md)):
@@ -256,7 +263,7 @@ A narrower, CI-enforced version of the retrieval eval runs on every PR with zero
 `apps/api/src/search/lexical.eval.test.ts` seeds a small hand-authored fixture into a
 local D1 instance and asserts recall@5 / MRR against it using the same
 `packages/eval` metrics functions. It only proves the BM25 path (tokenizer, FTS query,
-ranking) hasn't regressed — not retrieval quality against the real corpus, which needs
+ranking) hasn't regressed, not retrieval quality against the real corpus, which needs
 `pnpm eval:retrieval` against a deployed worker with real data.
 
 Deploy:
@@ -271,25 +278,25 @@ pnpm --filter mcp deploy
 All changes should go through a branch and pull request targeting `main`.
 `.github/workflows/validate-pr.yml` runs the web build, typechecks every workspace
 package, lints all code via ESLint (with environment-specific rule strictness), and runs
-their test suites on every pull request — including a fixture-backed BM25 retrieval
+their test suites on every pull request, including a fixture-backed BM25 retrieval
 regression test (`apps/api/src/search/lexical.eval.test.ts`) that exercises the real
 `lexicalSearch` → `titles_fts` path and the same `packages/eval` metrics (recall@k, MRR)
-used by `pnpm eval:retrieval`, entirely locally via `@cloudflare/vitest-pool-workers` —
+used by `pnpm eval:retrieval`, entirely locally via `@cloudflare/vitest-pool-workers`:
 no Cloudflare account or deployed data needed. Protect `main` in GitHub and require this
 workflow to pass before merging.
 
 After a pull request is merged, `.github/workflows/deploy-web.yml`,
 `deploy-api.yml`, `deploy-ingest.yml` and `deploy-mcp.yml` each deploy their Worker from
-Ubuntu — each is scoped by `paths:` to its own `apps/<name>/**`, so only the Worker(s)
+Ubuntu. Each is scoped by `paths:` to its own `apps/<name>/**`, so only the Worker(s)
 whose code actually changed redeploy; a change under `packages/core/**` (shared by all
 four) redeploys all of them. `deploy-ingest.yml` waits for the same commit's api deploy
 when the push adds a migration, and `deploy-mcp.yml` smoke-tests the live MCP server
 (initialize, tools/list, two zero-neuron tool calls). `security-audit.yml` audits
 production dependencies weekly and on lockfile PRs. `deploy-api.yml` also applies any pending D1
-migrations (`wrangler d1 migrations apply --remote`, idempotent — already-applied
+migrations (`wrangler d1 migrations apply --remote`, idempotent; already-applied
 ones are skipped) before deploying, so a migration added under
 `apps/api/migrations/` takes effect automatically on merge rather than needing a
-manual follow-up step. That step runs with `continue-on-error` — a migration
+manual follow-up step. That step runs with `continue-on-error`: a migration
 failure still shows up as a failed job (so it doesn't go unnoticed), but can no
 longer block the Worker from deploying, the way it did the first time this ran.
 A successful api deploy then triggers the retrieval eval above, as a post-deploy
@@ -303,7 +310,7 @@ CLOUDFLARE_ACCOUNT_ID
 
 `CLOUDFLARE_API_TOKEN` needs, at minimum: **Workers Scripts:Edit**, **D1:Edit**,
 **Workers KV Storage:Edit**, **Workers R2 Storage:Edit**, and **Account
-Settings:Read** — Cloudflare's built-in "Edit Cloudflare Workers" token template
+Settings:Read**. Cloudflare's built-in "Edit Cloudflare Workers" token template
 covers the first and last by default but not D1; add D1:Edit explicitly, or the
 migration step above will fail with a `7403` even though deploys still succeed
 (exactly what happened when this was first set up).
@@ -318,9 +325,9 @@ semantic version (current: `1.7.0`); the workflow creates a tag like
 and supports prereleases.
 
 Adding a title to the canon is a normal PR: edit
-`apps/ingest/src/seed/canon.seed.json` — see
+`apps/ingest/src/seed/canon.seed.json` (see
 [`apps/ingest/src/seed/CRITERIA.md`](apps/ingest/src/seed/CRITERIA.md) for the
-inclusion-type verification checklist first — open a PR, get it reviewed. Merging
+inclusion-type verification checklist first), open a PR, get it reviewed. Merging
 doesn't ingest anything by itself: the ingest worker's daily cron (08:00 UTC) runs an
 **ingest queue** (`apps/ingest/src/ingest-queue.ts`) that takes the next
 `INGEST_QUEUE_PER_DAY` (15) pinned seed entries not yet live and starts their
@@ -343,28 +350,28 @@ manual override for ingesting new entries immediately.
 | Vectorize queried dims | 30M/mo | 1024 dims × topK 20 × queries |
 | KV reads | 100,000 | cache hits |
 
-Runtime cost target: **$0**, including ingestion — no paid or closed-model dependency
+Runtime cost target: **$0**, including ingestion: no paid or closed-model dependency
 anywhere in the stack.
 
 ### The Workers AI neuron budget is account-wide, and ingestion can blow it
 
 This actually happened: growing the catalog from 16 to ~85 titles in one session (plus a
 ~60-title `force:true` re-ingest run to recover from an unrelated incident) burned
-**11.18k of the account's 10k daily neuron cap** on `classify`/`blurb` alone — both run
+**11.18k of the account's 10k daily neuron cap** on `classify`/`blurb` alone; both run
 on `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, the most expensive model this project
 uses, twice per title. That one pipeline was ~98% of the day's entire usage.
 
 Two things worth being deliberate about going forward:
 
 1. **The cap is per Cloudflare *account*, not per Worker or per project.** If other
-   Workers projects share this account (they do here — this account also runs
+   Workers projects share this account (they do here: this account also runs
    unrelated projects with their own Workers AI usage), their usage counts against
    the same daily 10,000-neuron ceiling. `apps/ingest/scripts/lib/post-titles.ts`'s
    `BATCH = 4` with a 5s delay keeps any *single* ingest run from spiking neuron
    usage all at once, but it doesn't prevent the *cumulative* total across many
-   batches in one day from crossing the account-wide cap — nothing currently tracks
+   batches in one day from crossing the account-wide cap, and nothing currently tracks
    that running total.
-2. **Exhausting the cap doesn't just stall ingestion — it breaks live search.**
+2. **Exhausting the cap doesn't just stall ingestion; it breaks live search.**
    `apps/api`'s hybrid/semantic search and query-rewrite both call Workers AI on
    every request. Once the account hits the cap, `GET /search` starts erroring for
    real users until the daily reset at **00:00 UTC**, not just new titles failing to
@@ -388,7 +395,7 @@ sample before full runs; schedules are weekly, not nightly, unless a deploy trig
 Practical guidance: when growing the catalog by more than a handful of titles, spread
 large batches across more than one day rather than running them all at once, and treat
 "is there other Workers AI activity in this account today" as a real input before
-running a big batch — not just this project's own ingest volume. If the catalog's
+running a big batch, not just this project's own ingest volume. If the catalog's
 growth pace outgrows the free tier long-term, Workers AI's paid plan removes the daily
 cap; that's a deliberate cost decision to make explicitly, not something to back into
 by accident.
@@ -482,13 +489,13 @@ one (#313). It also rebuilds the Evals page as a summary strip and tabs with tar
 Dependabot alerts with one coordinated test-toolchain upgrade (#310) (see the
 [release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.7.0)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the design philosophy behind
 what's built vs. what's next, and a prioritized backlog. See [docs/operations/monitoring.md](docs/operations/monitoring.md)
-for how to operate this in production — resource names, AI Gateway/neuron-budget checks, and an
+for how to operate this in production: resource names, AI Gateway/neuron-budget checks, and an
 incident response runbook built around eight real production incidents. See [docs/FEATURES_COMPLETED.md](docs/FEATURES_COMPLETED.md)
 for a summary of all shipped features.
 
 The ingest resolve → fetch → normalize → persist → classify → embed → blurb path
 is implemented and has been run end-to-end against live TMDB/OMDb and a deployed
-Workflow — 337 titles are live in production D1/Vectorize (ingested, classified,
+Workflow. 337 titles are live in production D1/Vectorize (ingested, classified,
 embedded, blurbed), not just covered by fixture tests. The Latin American cinema backlog
 drained on 2026-09-29; new seed entries go live at up to 15 a day, and `GET /queue` shows
 anything held.
@@ -499,7 +506,7 @@ via a dedicated `/posters` route (`apps/api/src/routes/titles.ts`,
 `apps/api/src/routes/posters.ts`).
 
 Other open scaffold items: `semantic.ts`'s minimum score floor (`MIN_SEMANTIC_SCORE
-= 0.35`) is still a hand-picked heuristic — tested at 0.45 against the 62-query
+= 0.35`) is still a hand-picked heuristic, tested at 0.45 against the 62-query
 golden set and deliberately kept at 0.35 (a real recall@5-vs-recall@10 trade-off,
 not a clean win). `/titles/:id/similar` queries Vectorize by the title's own stored
 vector (no model call) and powers "More like this" on title pages. Classify and blurb calls live in `apps/ingest/src/ai.ts`, calling
@@ -509,27 +516,37 @@ rewrite, the curation agent's tone scoring).
 The nightly cron's retry/refresh logic (`apps/ingest/src/maintenance.ts`) is now
 implemented for real: `retryErroredJobs` replays the exact `IngestParams` stored on
 the job row at creation time (never guesses them from `title_ref`, which is
-exactly what corrupted an unrelated title once — see
+exactly what corrupted an unrelated title once; see
 [monitoring.md](docs/operations/monitoring.md#2-stuck-ingest-jobs-behind-a-retry-mechanism-that-doesnt-retry)),
 and `refreshPopularity` re-fetches TMDB popularity for titles stale by 30+ days.
 
 ---
 
+## What's next
+
+- **Facet queries** (genre, kind, decade) are the weakest query type at 0.639 recall@5; the
+  inferred-genre boost is the next ranking fix.
+- **A Spanish-language site**, so Spanish speakers can browse and search in their own language.
+- **The semantic score floor** (`MIN_SEMANTIC_SCORE = 0.35`) is still hand-picked; tune it
+  against the 97-query golden set.
+
+The full prioritized backlog is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Documentation
 
 **Interactive API Explorers** (live Swagger UI):
-- 🚀 [Public API Swagger UI](https://latino-canon-api.ai-builders-studio-latinx.workers.dev/docs) — Search films, get details, browse collections
-- 🔐 [Admin Ingest API Swagger UI](https://latino-canon-ingest.ai-builders-studio-latinx.workers.dev/docs) — Authenticate with token, trigger ingestion
+- 🚀 [Public API Swagger UI](https://latino-canon-api.ai-builders-studio-latinx.workers.dev/docs): search films, get details, browse collections
+- 🔐 [Admin Ingest API Swagger UI](https://latino-canon-ingest.ai-builders-studio-latinx.workers.dev/docs): authenticate with a token, trigger ingestion
 
 **Reference:**
-- [docs/API.md](docs/API.md) — OpenAPI 3.0 spec, client generation, rate limits
-- [docs/INGEST_API.md](docs/INGEST_API.md) — Admin API reference with all endpoints
-- [docs/ROADMAP.md](docs/ROADMAP.md) — design philosophy, backlog, ongoing work
-- [apps/ingest/src/seed/CRITERIA.md](apps/ingest/src/seed/CRITERIA.md) — Latino-focused inclusion rules (the actual policy)
-- [docs/INGEST.md](docs/INGEST.md) — detailed ingest pipeline walkthrough
-- [docs/ADULT_CONTENT_POLICY.md](docs/ADULT_CONTENT_POLICY.md) — content moderation policy
-- [.github/WORKFLOWS.md](.github/WORKFLOWS.md) — GitHub Actions organization and trigger conditions
-- [infra/README.md](infra/README.md) — resource creation, secrets, deployment
+- [docs/API.md](docs/API.md): OpenAPI 3.0 spec, client generation, rate limits
+- [docs/INGEST_API.md](docs/INGEST_API.md): admin API reference with all endpoints
+- [docs/ROADMAP.md](docs/ROADMAP.md): design philosophy, backlog, ongoing work
+- [apps/ingest/src/seed/CRITERIA.md](apps/ingest/src/seed/CRITERIA.md): Latino-focused inclusion rules (the actual policy)
+- [docs/INGEST.md](docs/INGEST.md): detailed ingest pipeline walkthrough
+- [docs/ADULT_CONTENT_POLICY.md](docs/ADULT_CONTENT_POLICY.md): content moderation policy
+- [.github/WORKFLOWS.md](.github/WORKFLOWS.md): GitHub Actions organization and trigger conditions
+- [infra/README.md](infra/README.md): resource creation, secrets, deployment
 
 **Archived development logs:**
 For detailed Phase documentation, see [docs/archive/phases/](docs/archive/phases/). These documents track the evolution and specific decisions made during development but are not needed for ongoing work.
