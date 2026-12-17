@@ -48,11 +48,18 @@ Every document, grouped by reader: [docs/README.md](docs/README.md).
 | **Stack** | Four Cloudflare Workers (web, api, ingest, mcp) · Next.js 15 · Hono · D1 + FTS5 · Vectorize (`bge-m3`) · Workers AI (open Llama models) · all on the free tier |
 | **Honest gaps** | Half-remembered plots in Spanish still miss too often; facet queries (genre, era) are the weakest type. Both are measured, not hidden. |
 
-```text
-Browser ──► web (Next.js) ──┐
-AI assistants ──► mcp ──────┼──► api (Hono): search · titles · curation agent
-                            │        D1 + FTS5 · Vectorize · KV · Workers AI
-ingest (Workflow + cron) ───┘──► TMDB / OMDb → classify → embed → note → fact-check → review queue
+```mermaid
+flowchart LR
+  user([People]) --> web["web<br/>Next.js"]
+  assistant([AI assistants]) --> mcp["mcp<br/>MCP server"]
+  web --> api["api<br/>search · titles · curation agent"]
+  mcp --> api
+  api --> store[("D1 + FTS5 · Vectorize · KV")]
+  api --> ai{{"Workers AI"}}
+  tmdb[/"TMDB · OMDb"/] --> ingest["ingest<br/>classify → embed → note → fact-check"]
+  ingest --> store
+  ingest --> ai
+  ingest --> review([Editor review queue])
 ```
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
