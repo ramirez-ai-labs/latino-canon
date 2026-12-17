@@ -66,14 +66,17 @@ export default async function AboutPage() {
       <div>
         <h2 className="mb-2 text-xl font-semibold">AI, disclosed</h2>
         <p className="text-[0.95rem] leading-relaxed text-text/90">
-          Streaming search shows you results, not reasons. Here every tag says where it came from: the
-          seed list, an editor or the model. &ldquo;Why it matters&rdquo; notes are model-written from cited sources and appear only once approved: by an
-          editor, or by an AI judge that checks every claim against those sources and approves only a note it finds
-          fully supported. Search combines keyword (BM25) and semantic (embedding) retrieval. The{" "}
+          AI powers search, suggests tags, and drafts the &ldquo;why it matters&rdquo; notes from cited sources. A
+          person or an AI fact-checker approves every note before it&apos;s shown, and AI never decides which films
+          belong. Every AI job, and who checks it:{" "}
+          <Link href="/how-ai-works" className={linkClass}>
+            How AI works here
+          </Link>
+          . Test results:{" "}
           <Link href="/eval" className={linkClass}>
             Evals
-          </Link>{" "}
-          page shows how well both are working.
+          </Link>
+          .
         </p>
       </div>
       {/* TMDB's API terms require visible attribution; until this section the site credited
