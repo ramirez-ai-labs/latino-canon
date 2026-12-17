@@ -51,6 +51,7 @@ export function normalizeTitle(
     language: details.languages,
     synopsis: details.overview || null,
     posterKey: null, // set by cachePoster step
+    backdropKey: null, // set by cacheBackdrop step
     popularity: details.popularity,
     runtime: details.runtime,
     credits: toCredits(details.credits),

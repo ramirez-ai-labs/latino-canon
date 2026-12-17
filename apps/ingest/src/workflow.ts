@@ -14,7 +14,7 @@ import {
   recordBlurbVerdict,
   setJob,
 } from "./persist.js";
-import { cachePoster } from "./poster.js";
+import { cacheBackdrop, cachePoster } from "./poster.js";
 import { classifyForIngest, classifyContentAdvisory, blurbForIngest, judgeBlurb } from "./ai.js";
 import { jobIdFor, isTitleMismatch, isYearMismatch, needsHumanReview, confidentThemes } from "./workflow-rules.js";
 
@@ -120,6 +120,14 @@ export class IngestWorkflow extends WorkflowEntrypoint<Env, IngestParams> {
 
       await step.do("cache poster", () =>
         raw.details.posterPath ? cachePoster(this.env, title.id, raw.details.posterPath) : Promise.resolve(),
+      );
+      // A backdrop only dresses the page, so a failed fetch never fails the ingest; the
+      // title keeps a NULL key and the next /backfill-backdrops run picks it up.
+      await step.do("cache backdrop", () =>
+        cacheBackdrop(this.env, title.id, raw.details.backdropPath).then(
+          () => undefined,
+          (err) => console.warn(JSON.stringify({ event: "backdrop_cache_failed", titleId: title.id, error: String(err) })),
+        ),
       );
 
       // --- AI steps -----------------------------------------------------------

@@ -14,6 +14,7 @@
     "ingest:refs": "tsx scripts/ingest-refs.ts",
     "backfill:gender": "tsx scripts/backfill-gender.ts",
     "backfill:genres": "tsx scripts/backfill-genres.ts",
+    "backfill:backdrops": "tsx scripts/backfill-backdrops.ts",
     "backfill:content-advisory": "tsx scripts/backfill-content-advisory.ts",
     "regenerate:blurbs": "tsx scripts/regenerate-blurbs.ts",
     "rebuild:vectors": "tsx scripts/rebuild-vectors.ts"

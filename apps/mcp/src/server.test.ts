@@ -46,6 +46,7 @@ const title = (approved: boolean): Title => ({
   language: ["en"],
   synopsis: "Miguel dreams of becoming a musician.",
   posterKey: null,
+  backdropKey: null,
   popularity: 50,
   runtime: 105,
   credits: [

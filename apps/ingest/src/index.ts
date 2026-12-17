@@ -2,6 +2,7 @@ import type { AliasKind, Env, IngestParams } from "./bindings.js";
 import { fetchTmdbPersonGender, fetchTmdbDetails } from "./sources/tmdb.js";
 import { slugId } from "./normalize.js";
 import { removeInvalidTmdbEntries } from "./cleanup/index.js";
+import { cacheBackdrop } from "./poster.js";
 import { rebuildVectors, reindexFts, writeAliases, writeContentAdvisory } from "./persist.js";
 import { classifyContentAdvisory } from "./ai.js";
 import { ingestOpenApiSpec } from "./openapi.js";
@@ -20,6 +21,7 @@ export default {
    *   GET  /queue                                             → what the daily cron ingests next
    *   POST /backfill-gender           { limit?: number }      → TMDB-only, no Workers AI neurons
    *   POST /backfill-genres           { limit?: number }      → TMDB-only, no Workers AI neurons
+   *   POST /backfill-backdrops        { limit?: number }      → TMDB + R2 only, no neurons; ≤20 a call
    *   POST /backfill-content-advisory { limit?: number }      → LLM classification (small model)
    *   POST /regenerate-blurbs  { limit?, dryRun?, overrideReason? } → rewrite old blurbs; replace
    *                                                               only those that pass the gate (70B;
@@ -322,6 +324,35 @@ export default {
       }
 
       return Response.json({ checked: titles.length, updated, errors });
+    }
+
+    // TMDB + R2 only, no Workers AI neurons. Each title costs two outbound requests (the
+    // detail call, then the image), and the free plan allows 50 per invocation, so a call
+    // takes at most 20 titles; scripts/backfill-backdrops.ts loops until `remaining` is 0.
+    // Safe to re-run: only touches rows whose backdrop_key is still NULL (not checked).
+    if (req.method === "POST" && url.pathname === "/backfill-backdrops") {
+      const { limit } = (await req.json().catch(() => ({}))) as { limit?: number };
+      const batch = Math.min(Math.max(1, limit ?? 20), 20);
+      const { results: titles } = await env.DB.prepare(
+        "SELECT id, tmdb_id, kind FROM titles WHERE tmdb_id IS NOT NULL AND backdrop_key IS NULL LIMIT ?",
+      )
+        .bind(batch)
+        .all<{ id: string; tmdb_id: number; kind: "film" | "series" | "special" }>();
+
+      let cached = 0;
+      let none = 0;
+      const errors: string[] = [];
+      for (const t of titles) {
+        try {
+          const details = await fetchTmdbDetails(env, t.tmdb_id, t.kind);
+          if (await cacheBackdrop(env, t.id, details.backdropPath)) cached++;
+          else none++;
+        } catch (err) {
+          errors.push(`${t.id}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM titles WHERE tmdb_id IS NOT NULL AND backdrop_key IS NULL").first<{ n: number }>();
+      return Response.json({ checked: titles.length, cached, none, errors, remaining: left?.n ?? 0 });
     }
 
     // LLM-classified (see classifyContentAdvisory) - reads synopsis directly from D1

@@ -62,7 +62,7 @@ export function localCollection(slug: string): Collection | null {
 function title(id: string, name: string, year: number, kind: Title["kind"], director: string, themes: string[], blurb: string): Title {
   return {
     id, title: name, tmdbId: null, imdbId: null, kind, originalTitle: null, yearStart: year, yearEnd: null,
-    country: ["US"], language: ["en"], synopsis: blurb, posterKey: null, popularity: 1, runtime: null,
+    country: ["US"], language: ["en"], synopsis: blurb, posterKey: null, backdropKey: null, popularity: 1, runtime: null,
     credits: [{ person: { id: director.toLowerCase().replaceAll(" ", "-"), tmdbId: null, name: director, knownForDepartment: "Directing", gender: null }, role: "director", character: null, order: 0 }],
     tags: themes.map((theme) => ({ kind: "theme", slug: theme as never, label: theme.replaceAll("_", " "), confidence: 1, source: "seed" })),
     blurb: { text: blurb, sources: [{ kind: "synopsis", ref: id, quote: blurb }], model: "local-seed", approved: true },

@@ -1,0 +1,53 @@
+name: Backfill backdrops
+
+# Caches TMDB's backdrop (the wide still) in R2 for every title ingested before backdrops
+# existed (migration 0038, IDENTITY_DIRECTIONS.md revision 2026-12-17). TMDB and R2 only:
+# no Workers AI neurons, so it doesn't touch the daily budget rule. Manual, and safe to
+# re-run: the worker only touches titles whose backdrop_key is still NULL. New ingests
+# cache their own backdrop, so this is a one-time catch-up.
+#
+# The worker takes at most 20 titles a call (two outbound requests each, under the free
+# plan's 50 per invocation), so this loops until nothing is left. Plain curl: no checkout
+# or install needed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backfill-backdrops
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INGEST_URL: ${{ vars.INGEST_URL }}
+      INGEST_ADMIN_TOKEN: ${{ secrets.INGEST_ADMIN_TOKEN }}
+    steps:
+      - name: Cache backdrops, 20 titles a call
+        run: |
+          cached=0; none=0; errors=0
+          for i in $(seq 1 60); do
+            status=$(curl -sS -o batch.json -w '%{http_code}' -X POST "$INGEST_URL/backfill-backdrops" \
+              -H "authorization: Bearer $INGEST_ADMIN_TOKEN" -H "content-type: application/json" -d '{"limit":20}')
+            if [ "$status" != "200" ]; then
+              echo "::error::batch $i failed: HTTP $status $(cat batch.json)"
+              exit 1
+            fi
+            c=$(jq -r '.cached' batch.json); n=$(jq -r '.none' batch.json); e=$(jq -r '.errors | length' batch.json); left=$(jq -r '.remaining' batch.json)
+            cached=$((cached + c)); none=$((none + n)); errors=$((errors + e))
+            echo "batch $i: $c cached, $n without a backdrop, $e errors; $left left"
+            jq -r '.errors[]' batch.json | sed 's/^/::warning::/'
+            # Errored titles stay NULL and come back in every batch: stop when a batch
+            # makes no progress.
+            if [ "$left" = "0" ] || [ $((c + n)) = "0" ]; then break; fi
+          done
+          {
+            echo "### Backdrops"
+            echo
+            echo "Cached **$cached**, **$none** with no backdrop on TMDB, **$errors** errors, **$left** still unchecked."
+          } >> "$GITHUB_STEP_SUMMARY"

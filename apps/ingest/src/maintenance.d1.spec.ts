@@ -18,6 +18,7 @@ function makeTitleRow(id: string, tmdbId: number) {
     language: ["en"],
     synopsis: null,
     posterKey: null,
+    backdropKey: null,
     popularity: 1,
     runtime: null,
     credits: [],

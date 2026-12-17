@@ -35,6 +35,7 @@ const title = (id: string, popularity: number): Title => ({
   language: ["es"],
   synopsis: "A young man in rural Mexico is drawn into the drug war.",
   posterKey: null,
+  backdropKey: null,
   popularity,
   runtime: 100,
   credits: [],
