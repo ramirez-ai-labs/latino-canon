@@ -1,10 +1,20 @@
 import Link from "next/link";
-import { GROUNDEDNESS_MIN_VALID_JUDGE_VERSION } from "@latino-canon/core";
-import { listEvalRuns } from "@/lib/api";
+import { GROUNDEDNESS_MIN_VALID_JUDGE_VERSION, type SearchResponse, type Title } from "@latino-canon/core";
+import { Journey } from "@/components/how-ai/Journey";
+import { NoteCheck } from "@/components/how-ai/NoteCheck";
+import { DEMO_QUERIES, SearchDemo, type DemoKey } from "@/components/how-ai/SearchDemo";
+import { getTitle, listEvalRuns, search } from "@/lib/api";
 
 export const metadata = { title: "How AI works here" };
-// Reads the latest search and notes scores from the api, like About's colophon.
+// Reads the latest scores, a live search and a live title from the api.
 export const dynamic = "force-dynamic";
+
+/**
+ * The title whose note is taken apart claim by claim. Encanto: one every audience knows,
+ * and a note with four sources - plot, both directors and its Oscar. If it's ever
+ * missing or loses its note, that section quietly drops out.
+ */
+const SHOWCASE_TITLE = "encanto-2021";
 
 /**
  * The plain-language map of where AI is used (2026-12-17). Evals answers "how well does it
@@ -20,12 +30,37 @@ async function latestScores() {
     listEvalRuns(1, "retrieval").catch(() => ({ runs: [] })),
     listEvalRuns(10, "groundedness").catch(() => ({ runs: [] })),
   ]);
-  const search = retrieval.runs[0];
+  const run = retrieval.runs[0];
   const notes = groundedness.runs.find((r) => (r.metrics.judgeVersion ?? 1) >= GROUNDEDNESS_MIN_VALID_JUDGE_VERSION);
   return {
-    search: search?.metrics["hybrid.recall@5"] ?? search?.meanScore ?? null,
+    search: run?.metrics["hybrid.recall@5"] ?? run?.meanScore ?? null,
     notes: notes?.meanScore ?? null,
+    notesN: notes?.n ?? null,
+    // The retrieval run records the catalog it ran against (as About's colophon reads it).
+    catalogSize: (run?.details as { catalogSize?: number } | null)?.catalogSize ?? null,
   };
+}
+
+function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+  return (
+    <div className="border-l-2 border-accent/60 pl-4">
+      <div className="font-display text-4xl font-black leading-none tracking-tight sm:text-5xl">{value}</div>
+      <div className="mt-1.5 text-sm text-text/75">{label}</div>
+    </div>
+  );
+}
+
+function Chapter({ id, kicker, title, lead, children }: { id?: string; kicker: string; title: string; lead?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section id={id} className="scroll-mt-24 space-y-5">
+      <div className="max-w-3xl space-y-2">
+        <p className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-accent">{kicker}</p>
+        <h2 className="font-display text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
+        {lead && <p className="text-lg leading-relaxed text-text/80">{lead}</p>}
+      </div>
+      {children}
+    </section>
+  );
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -50,10 +85,10 @@ function JobCard({ job, n }: { job: Job; n: number }) {
   ];
   return (
     <section className="rounded-lg border border-border bg-surface p-5">
-      <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
+      <h3 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
         <span className="font-display text-accent">{n}</span>
         {job.title}
-      </h2>
+      </h3>
       <dl className="space-y-2.5">
         {rows.map(([label, body]) => (
           <div key={label} className="grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-4">
@@ -75,8 +110,17 @@ function JobCard({ job, n }: { job: Job; n: number }) {
 
 const linkClass = "text-accent underline-offset-2 hover:underline";
 
-export default async function HowAiWorksPage() {
-  const s = await latestScores();
+export default async function HowAiWorksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const demo = (DEMO_QUERIES.find((d) => d.key === sp.demo) ?? DEMO_QUERIES[0]).key as DemoKey;
+  const demoQuery = DEMO_QUERIES.find((d) => d.key === demo)!.q;
+  // One search per view, served from the search cache after the first (keyed on the query
+  // and the deployed version), so a talk's worth of phones costs next to nothing.
+  const [s, demoRes, showcase] = await Promise.all([
+    latestScores(),
+    search({ q: demoQuery, limit: 4 }).catch((): SearchResponse | null => null),
+    getTitle(SHOWCASE_TITLE).catch((): Title | null => null),
+  ]);
 
   const jobs: Job[] = [
     {
@@ -170,31 +214,83 @@ export default async function HowAiWorksPage() {
   ];
 
   return (
-    <article className="max-w-3xl space-y-8">
-      <header className="space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">How AI works here</h1>
-        <p className="text-lg leading-relaxed text-text/90">
-          Latino Canon uses AI for five jobs. For each one, this page says what it does, where you&apos;ll see it, what
-          could go wrong, how we check it, and where a person makes the call.
-        </p>
+    <article className="space-y-20">
+      {/* The opening, sized for a projector as much as a phone: one sentence, then live numbers. */}
+      <header className="space-y-10 pt-4">
+        <div className="max-w-4xl space-y-5">
+          <p className="text-[0.7rem] font-bold uppercase tracking-[0.18em] text-accent">How AI works here</p>
+          <h1 className="font-display text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">
+            Every place AI touches this canon.{" "}
+            <span className="text-accent">And who checks it.</span>
+          </h1>
+          <p className="max-w-3xl text-lg leading-relaxed text-text/85 sm:text-xl">
+            AI helps you find Latino films and explains why each one matters. Below is every job it does, a live look
+            at it working, and the people and tests that keep it honest.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
+          {s.catalogSize != null && <Stat value={s.catalogSize} label="films and series, each picked by a person" />}
+          <Stat value="5" label="jobs AI does here, all shown below" />
+          {s.notes != null && <Stat value={pct(s.notes)} label="of note claims backed by a source, in the latest check" />}
+          <Stat value="$0" label="a day to run: free tier, open models" />
+        </div>
       </header>
 
-      {/* The line a community audience most needs to hear, so it comes before the five jobs. */}
-      <section className="rounded-lg border-l-4 border-accent bg-surface-raised p-5">
-        <h2 className="mb-2 text-xl font-semibold">What AI does not do here</h2>
-        <p className="text-[0.95rem] leading-relaxed text-text/90">
-          AI does not decide which films belong in the canon. People do, by checking each title&apos;s credits against
-          a published inclusion policy. AI helps you find those films and explains why they matter, and it shows its
-          sources.
-        </p>
-      </section>
+      <Chapter
+        kicker="The map"
+        title="A title's journey, step by step"
+        lead="Each step is marked Person, AI or Public data. The first step is always a person."
+      >
+        <Journey />
+        {/* The line a community audience most needs to hear. */}
+        <div className="max-w-3xl rounded-lg border-l-4 border-text/60 bg-surface-raised p-5">
+          <h3 className="mb-1 text-lg font-bold">What AI does not do here</h3>
+          <p className="text-[0.95rem] leading-relaxed text-text/90">
+            AI does not decide which films belong in the canon. People do, by checking each title&apos;s credits
+            against a published inclusion policy. AI helps you find those films and explains why they matter - and it
+            has to show its sources.
+          </p>
+        </div>
+      </Chapter>
 
-      <div className="space-y-5">
-        {jobs.map((job, i) => (
-          <JobCard key={job.title} job={job} n={i + 1} />
-        ))}
-      </div>
+      <Chapter
+        id="search-demo"
+        kicker="Live"
+        title="Watch AI read a search"
+        lead="This runs on the real site as you load the page. Pick an example."
+      >
+        <SearchDemo active={demo} res={demoRes} />
+      </Chapter>
 
+      {showcase?.blurb && (
+        <Chapter
+          id="fact-check"
+          kicker="Live"
+          title="Watch AI check AI"
+          lead={
+            <>
+              One AI writes each title&apos;s &ldquo;why it matters&rdquo; note. A second AI checks every claim against
+              its source. Here&apos;s the real note for <em>{showcase.title}</em>, taken apart.
+            </>
+          }
+        >
+          <NoteCheck title={showcase} />
+        </Chapter>
+      )}
+
+      <Chapter
+        kicker="The details"
+        title="The five jobs, and who's accountable"
+        lead="For each: what it does, where you'll see it, what could go wrong, how we check, and where a person decides."
+      >
+        <div className="grid gap-5 lg:grid-cols-2">
+          {jobs.map((job, i) => (
+            <JobCard key={job.title} job={job} n={i + 1} />
+          ))}
+        </div>
+      </Chapter>
+
+      <div className="max-w-3xl space-y-12">
       {/* id="filters": the search page's country note links here. Kept in step with
           apps/api/src/search/filters.ts (filterToSql), packages/core facets.ts (CANON_COUNTRIES)
           and runSearch (inferred filters re-rank, explicit ones exclude). */}
@@ -257,6 +353,7 @@ export default async function HowAiWorksPage() {
           </a>
         </p>
       </section>
+      </div>
     </article>
   );
 }
