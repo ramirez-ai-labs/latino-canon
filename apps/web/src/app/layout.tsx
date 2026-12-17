@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import Link from "next/link";
+import { HeaderSearch } from "@/components/HeaderSearch";
 import { THEME_INIT_SCRIPT, ThemeToggle } from "@/components/theme/ThemeToggle";
 import "./globals.css";
 
@@ -42,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       {/* overflow-x-clip: full-bleed backdrops are 100vw wide, which includes the scrollbar.
           clip, not hidden, so the sticky header keeps working. */}
       <body className="min-h-screen overflow-x-clip bg-bg text-text antialiased">
-        <header className="sticky top-0 z-50 border-b-[1.5px] border-ink-rule bg-bg">
+        <header className="sticky top-0 z-50 border-b-[1.5px] border-ink-rule bg-bg/85 backdrop-blur-md">
           {/* Phones used to get no nav at all (it was hidden below sm). Now it wraps to a
               second row under the logo; from sm up it sits beside the theme toggle. */}
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-6 py-3.5">
@@ -56,7 +57,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 </Link>
               ))}
             </nav>
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <HeaderSearch />
+              <ThemeToggle />
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>

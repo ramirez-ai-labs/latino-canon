@@ -133,3 +133,7 @@ unfinished rather than editorial.
 **Order:** (1) dark default and poster-first cards; (2) backdrops in ingest, the api and a backfill;
 (3) the home hero and title-page header on those backdrops.
 
+(4) the streaming home: a featured-title billboard (backdrop, the title's sourced note, "Why it's in
+the canon" and "Where to watch"), search in the header, a rail per collection capped at 12, rail
+arrows for a mouse, and "Where to watch" as the title page's primary button. The billboard's text
+is the approved blurb, so even the marketing slot says why a title belongs, with nothing invented.
