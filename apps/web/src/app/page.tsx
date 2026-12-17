@@ -69,7 +69,7 @@ const RAIL_LIMIT = 12;
 /** The collection rows, in order. Core Canon is the shortlist, so it leads, numbered. */
 const RAIL_SLUGS = ["core-canon", "border-stories", "latina-directors", "breakthrough-firsts"];
 
-/** How many Core Canon titles to try for a billboard before giving up: each is a getTitle. */
+/** How many billboard picks to try before giving up: each is a getTitle. */
 const BILLBOARD_TRIES = 3;
 
 /** Netflix's row title: small and bold, with "Explore all" sliding in on hover. */
@@ -118,15 +118,16 @@ function Row({ title, href, cards }: { title: string; href?: string; cards: Titl
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
   const railSlugs = RAIL_SLUGS.filter((slug) => collections.some((c) => c.slug === slug));
-  const [rails, recentTitles] = await Promise.all([
+  // The billboard no longer depends on the Core Canon's items, so it loads alongside them.
+  const [rails, recentTitles, featured] = await Promise.all([
     Promise.all(railSlugs.map((slug) => getCollection(slug).catch(() => null))),
     listRecentTitles(5).catch(() => []),
+    pickFeatured(),
   ]);
   const railCollections = rails.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
   const core = railCollections.find((c) => c.slug === "core-canon");
   const others = railCollections.filter((c) => c.slug !== "core-canon");
   const recentCards = recentTitles.map(titleToCard);
-  const featured = await pickFeatured(core?.items ?? []);
 
   return (
     // Full-bleed, like a streaming home: out of main's max-width, rows on 4vw gutters.
@@ -203,18 +204,34 @@ export default async function HomePage() {
 }
 
 /**
- * The billboard's title: one Core Canon title a day, the same for everyone that UTC day,
- * skipping forward past titles with no backdrop (TMDB has none for 40 of 493) or no
- * approved note. Null after BILLBOARD_TRIES misses: the page then opens on the search intro.
+ * Titles whose backdrops were checked by eye for the billboard (2026-12-17): the art has to
+ * leave the left side for the text and hold up at full width. Left out of the Core Canon:
+ * Y tu mamá también (rated mature - not the first thing a home page shows), El Norte (a dim,
+ * muddy frame), My Family and Real Women Have Curves (the people sit where the text goes).
+ * A title added here needs the same look at its /backdrops/ image first.
  */
-async function pickFeatured(items: TitleCardType[]): Promise<{ title: Title; backdrop: string } | null> {
-  if (items.length === 0) return null;
-  const day = Math.floor(Date.now() / 86_400_000);
-  for (let i = 0; i < Math.min(BILLBOARD_TRIES, items.length); i++) {
-    const pick = items[(day + i) % items.length]!;
-    const title = await getTitle(pick.id).catch(() => null);
+const BILLBOARD_IDS = [
+  "coco-2017",
+  "in-the-heights-2021",
+  "selena-1997",
+  "stand-and-deliver-1988",
+  "machuca-2004",
+  "jane-the-virgin-2014",
+];
+
+/**
+ * The billboard's title: a different pick on each visit, from BILLBOARD_IDS. It was one
+ * Core Canon title a day, which read as a fixed page - and the day it landed on Y tu mamá
+ * también, that was the site's front door. A pick with no cached backdrop, no approved
+ * note or a mature rating is skipped. Null after BILLBOARD_TRIES misses: the page then
+ * opens on the first row.
+ */
+async function pickFeatured(): Promise<{ title: Title; backdrop: string } | null> {
+  const start = Math.floor(Math.random() * BILLBOARD_IDS.length);
+  for (let i = 0; i < Math.min(BILLBOARD_TRIES, BILLBOARD_IDS.length); i++) {
+    const title = await getTitle(BILLBOARD_IDS[(start + i) % BILLBOARD_IDS.length]!).catch(() => null);
     const backdrop = backdropUrl(title?.backdropKey);
-    if (title && backdrop && title.blurb?.approved) return { title, backdrop };
+    if (title && backdrop && title.blurb?.approved && title.contentAdvisory !== "mature") return { title, backdrop };
   }
   return null;
 }
