@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { Backdrop } from "@/components/Backdrop";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ import {
   watchState,
   type WatchState,
 } from "@latino-canon/core";
-import { ApiError, getSimilarTitles, getTitle, posterUrl, search } from "@/lib/api";
+import { backdropUrl, ApiError, getSimilarTitles, getTitle, posterUrl, search } from "@/lib/api";
 import { formatCountries } from "@/lib/countries";
 import { sourceLink, type SourceLink } from "@/lib/source-links";
 import { Badge } from "@/components/ui/Badge";
@@ -96,9 +97,14 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
             .slice(0, 8)
         : [];
 
+  const backdrop = backdropUrl(title.backdropKey);
+
   return (
-    <article className="relative">
-      <div className="relative grid grid-cols-1 gap-8 sm:grid-cols-[240px_1fr]">
+    <article className="relative isolate">
+      {/* The streaming-style header: the backdrop behind the poster and title block, fading
+          into the page. Without one, the page starts at the poster as before. */}
+      {backdrop && <Backdrop src={backdrop} className="-top-10 h-[480px] sm:h-[560px]" />}
+      <div className={`relative grid grid-cols-1 gap-8 sm:grid-cols-[240px_1fr] ${backdrop ? "pt-32 sm:pt-48" : ""}`}>
         <div className="group relative aspect-2/3 w-full overflow-hidden rounded-2xl bg-surface-raised shadow-[var(--shadow-xl)] animate-slide-in-up">
           <Image src={posterUrl(title.posterKey)} alt="" fill sizes="240px" className="object-cover" priority />
         </div>
