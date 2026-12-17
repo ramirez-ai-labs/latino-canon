@@ -174,18 +174,10 @@ export default async function SearchPage({
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {(results as TitleCardData[]).map((t, idx) => (
-            <div
-              key={t.id}
-              className="group cursor-pointer"
-              style={{
-                animation: `slide-in-up 0.6s ease-out ${idx * 50}ms both`,
-              }}
-            >
-              <div className="relative rounded-xl overflow-hidden transition-all duration-300 hover-lift">
-                <TitleCard title={t} />
-              </div>
+            <div key={t.id} style={{ animation: `slide-in-up 0.5s ease-out ${Math.min(idx, 12) * 40}ms both` }}>
+              <TitleCard title={t} />
             </div>
           ))}
         </div>

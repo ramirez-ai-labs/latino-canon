@@ -277,7 +277,7 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
             {related.map((t, i) => (
               <RailItem
                 key={t.id}
-                className="w-[42vw] sm:w-[200px]"
+                className="w-[38vw] sm:w-[180px]"
                 style={{ animation: `slide-in-up 0.5s ease-out ${i * 60}ms both` }}
               >
                 <TitleCard title={t} />
