@@ -27,7 +27,7 @@ export function SearchBar({ autoFocus = false }: { autoFocus?: boolean }) {
         autoFocus={autoFocus}
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Try: Mexican family stories from the 90s"
+        placeholder="Try: two sisters go back to their old neighborhood in LA"
         aria-label="Search Latino films and series"
         className="w-full bg-transparent py-2.5 text-[0.95rem] text-text placeholder:text-muted focus:outline-none"
       />

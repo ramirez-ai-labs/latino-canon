@@ -14,7 +14,6 @@ function teaser(text: string): string {
 
 export const dynamic = "force-dynamic";
 
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function titleToCard(title: any): TitleCardType {
   const lead = primaryCreativeLead(title.credits);
@@ -52,19 +51,62 @@ function titleToCard(title: any): TitleCardType {
   };
 }
 
+/** Example searches under the hero, each checked against live search on 2026-12-17 (the
+ *  right title ranks first). Plot and Spanish queries, the kind the canon is built for.
+ *  Genre/decade asks are the weakest query type, so the placeholder isn't one any more. */
+const EXAMPLE_QUERIES = [
+  "dos hermanas regresan a su viejo barrio en Los Ángeles",
+  "cousins trying to save their grandpa's taco shop",
+  "brother and sister flee Guatemala for the United States",
+];
+
+/** Core Canon is the one rail on the page; the rest of a collection is a click away. */
+const RAIL_LIMIT = 12;
+
+function SectionHeader({ title, description, href, linkLabel }: { title: string; description?: string; href?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <div>
+        <h2 className="text-3xl font-bold text-text">{title}</h2>
+        {description && <p className="mt-2 text-sm text-muted">{description}</p>}
+      </div>
+      {href && (
+        <Link href={href} className="shrink-0 text-sm font-medium text-muted transition-colors hover:text-accent">
+          {linkLabel ?? "See all →"}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function CardRail({ cards }: { cards: TitleCardType[] }) {
+  return (
+    <Rail>
+      {cards.map((t, i) => (
+        <RailItem key={t.id} className="w-[42vw] sm:w-[220px]" style={{ animation: `slide-in-up 0.6s ease-out ${i * 50}ms both` }}>
+          <TitleCard title={t} />
+        </RailItem>
+      ))}
+    </Rail>
+  );
+}
+
+// Home was seven sections (2026-12-17): hero, a "why we are different" essay, recently
+// added, four collection rails holding ~150 cards, and a closing call to action. Search
+// sat under the essay. It's now search first, one rail, the collections as tiles, and the
+// latest additions. The essay's points live on About, where they already were.
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
-  const rails = await Promise.all(
-    collections.map((c) => getCollection(c.slug).catch(() => null)),
-  );
-  const recentTitles = await listRecentTitles(5).catch(() => []);
+  // Only the Core Canon rail needs its titles; the other collections render as tiles.
+  const [core, recentTitles] = await Promise.all([
+    collections.some((c) => c.slug === "core-canon") ? getCollection("core-canon").catch(() => null) : Promise.resolve(null),
+    listRecentTitles(5).catch(() => []),
+  ]);
   const recentCards = recentTitles.map(titleToCard);
 
   return (
-    <div className="flex flex-col gap-20">
-      {/* Hero */}
-      <section className="relative px-6 py-20 text-center sm:px-12 sm:py-28">
-
+    <div className="flex flex-col gap-16">
+      <section className="relative px-6 pb-4 pt-16 text-center sm:px-12 sm:pt-24">
         <div className="relative mx-auto max-w-3xl">
           {/* The project's spirit, not its inclusion rule: some titles qualify by subject,
               star or producer rather than a Latino director (Che, Quinceañera), so the
@@ -75,14 +117,15 @@ export default async function HomePage() {
               Por nosotros, sobre nosotros, para nosotros
             </span>
           </p>
-          <h1 className="text-balance text-5xl sm:text-6xl font-800 tracking-tight leading-tight">
+          <h1 className="text-balance text-5xl font-800 leading-tight tracking-tight sm:text-6xl">
             The Latino film canon,
             <br />
             <span className="italic text-accent">searchable.</span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-2xl text-balance text-lg text-muted leading-relaxed">
-            A curated, credit-verified index of Latino-directed, Latino-created, and Latino-centered film and TV searchable by plot, theme, era, or filmmaker in English or Spanish.
+          <p className="mx-auto mt-6 max-w-2xl text-balance text-lg leading-relaxed text-muted">
+            Latino-directed, Latino-created and Latino-centered film and TV. Describe it the way you
+            remember it, in English or Spanish.
           </p>
 
           <div className="mt-10">
@@ -90,144 +133,62 @@ export default async function HomePage() {
               <SearchBar />
             </Suspense>
           </div>
-        </div>
-      </section>
 
-      {/* Why We're Different Section */}
-      <section className="relative border-y-[1.5px] border-ink-rule px-6 py-12 sm:px-12 sm:py-16">
-
-        <div className="relative mx-auto max-w-3xl">
-          <h2 className="text-4xl font-bold text-text">Why we are different.</h2>
-
-          <p className="mt-6 text-lg text-muted leading-relaxed">
-            What a typical streaming search bar doesn't give you — plus why every tag you see here comes with a receipt.
-          </p>
-
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            <div className="space-y-2">
-              <h3 className="font-semibold text-text flex items-center gap-2">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-on-accent text-xs font-bold">1</span>
-                Search however you remember it
-              </h3>
-              <p className="text-sm text-muted">Plot, theme, era, filmmaker, in English or Spanish</p>
-            </div>
-
-            <div className="space-y-2">
-              <h3 className="font-semibold text-text flex items-center gap-2">
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-accent text-on-accent text-xs font-bold">2</span>
-                Browse curated collections
-              </h3>
-              <p className="text-sm text-muted">Core Canon, Border Stories, Directors, Breakthrough Firsts</p>
-            </div>
-          </div>
-
-          <div className="mt-10 border-t border-border/60 pt-10">
-            <h3 className="text-xl font-semibold text-text">Why "AI, disclosed" matters</h3>
-
-            <div className="mt-6 grid gap-6 text-base text-muted">
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-accent flex items-center justify-center text-on-accent text-xs font-bold mt-0.5">
-                  1
-                </div>
-                <div>
-                  <p className="font-semibold text-text">Netflix & Spotify hide their algorithms</p>
-                  <p className="text-sm mt-1">You see results, but not why. The ML lives in a black box.</p>
-                </div>
-              </div>
-
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-accent flex items-center justify-center text-on-accent text-xs font-bold mt-0.5">
-                  2
-                </div>
-                <div>
-                  <p className="font-semibold text-text">Latino Canon discloses them</p>
-                  <p className="text-sm mt-1">Every tag shows its confidence score and source (seed data, model prediction, or editor judgment). Click any title to see the full reasoning.</p>
-                </div>
-              </div>
-
-              <div className="flex gap-4">
-                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-accent flex items-center justify-center text-on-accent text-xs font-bold mt-0.5">
-                  3
-                </div>
-                <div>
-                  <p className="font-semibold text-text">Why this matters for Latino cinema</p>
-                  <p className="text-sm mt-1">Representation isn't generic. When a film is tagged "led by Latina director," you see 99% confidence + "editor verified" (not guessed by ML). Transparency builds trust.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {recentCards.length > 0 && (
-        <section>
-          <div className="mb-6 flex items-end justify-between">
-            <div>
-              <h2 className="text-3xl font-bold text-text">Recently Added</h2>
-              <p className="text-sm text-muted mt-2">Latest titles added to the canon</p>
-            </div>
-          </div>
-          <Rail>
-            {recentCards.map((t, i) => (
-              <RailItem
-                key={t.id}
-                className="w-[42vw] sm:w-[220px]"
-                style={{
-                  animation: `slide-in-up 0.6s ease-out ${i * 50}ms both`,
-                }}
-              >
-                <TitleCard title={t} />
-              </RailItem>
+          <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Example searches">
+            {EXAMPLE_QUERIES.map((q) => (
+              <li key={q}>
+                <Link
+                  href={`/search?q=${encodeURIComponent(q)}`}
+                  className="inline-block rounded-full border border-border px-3 py-1 text-sm text-muted transition-colors hover:border-accent/60 hover:text-accent"
+                >
+                  {q}
+                </Link>
+              </li>
             ))}
-          </Rail>
+          </ul>
+        </div>
+      </section>
+
+      {core && core.items.length > 0 && (
+        <section>
+          <SectionHeader title={core.title} description={core.description} href={`/collections/${core.slug}`} />
+          <CardRail cards={core.items.slice(0, RAIL_LIMIT)} />
         </section>
       )}
 
-      {rails
-        .filter((c) => c && c.items.length > 0)
-        .map((c) => (
-          <section key={c!.slug} id={c!.slug === "core-canon" ? "collections" : undefined}>
-            <div className="mb-6 flex items-end justify-between">
-              <div>
-                <h2 className="text-3xl font-bold text-text">{c!.title}</h2>
-                <p className="text-sm text-muted mt-2">{c!.description}</p>
-              </div>
-              <Link
-                href={`/collections/${c!.slug}`}
-                className="shrink-0 text-sm text-muted transition-colors hover:text-accent font-medium"
-              >
-                See all →
-              </Link>
-            </div>
-            <Rail>
-              {c!.items.map((t, itemIdx) => (
-                <RailItem
-                  key={t.id}
-                  className="w-[42vw] sm:w-[220px]"
-                  style={{
-                    animation: `slide-in-up 0.6s ease-out ${itemIdx * 50}ms both`,
-                  }}
+      {collections.length > 0 && (
+        // The nav's "Collections" link lands here (/#collections).
+        <section id="collections">
+          <SectionHeader title="Collections" href="/catalog" linkLabel="Browse the full catalog →" />
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {collections.map((c) => (
+              <li key={c.slug}>
+                <Link
+                  href={`/collections/${c.slug}`}
+                  className="block h-full rounded-xl border border-border bg-surface-raised p-5 transition-colors hover:border-accent/60"
                 >
-                  <TitleCard title={t} />
-                </RailItem>
-              ))}
-            </Rail>
-          </section>
-        ))}
+                  <span className="font-semibold text-text">{c.title} →</span>
+                  <span className="mt-1 block text-sm text-muted">{c.description}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      {/* CTA Section */}
-      <div className="flex flex-col items-center gap-8 py-12">
-        <div className="text-center">
-          <h2 className="text-3xl font-bold text-text">Ready to explore?</h2>
-          <p className="text-muted mt-2">Discover Latino cinema by plot, theme, era, or filmmaker</p>
-        </div>
-        <Link
-          href="/catalog"
-          className="inline-flex items-center justify-center rounded-full bg-accent px-8 py-4 font-semibold text-on-accent transition-colors hover:bg-accent/90"
-        >
-          Browse the full catalog
-        </Link>
-      </div>
+      {recentCards.length > 0 && (
+        <section>
+          <SectionHeader title="Recently added" description="The newest titles in the canon." />
+          <CardRail cards={recentCards} />
+        </section>
+      )}
+
+      <p className="pb-8 text-center text-sm text-muted">
+        How titles qualify, and how the AI here is checked:{" "}
+        <Link href="/about" className="text-accent underline-offset-2 hover:underline">About</Link>
+        {" · "}
+        <Link href="/eval" className="text-accent underline-offset-2 hover:underline">Evals</Link>
+      </p>
     </div>
   );
 }
