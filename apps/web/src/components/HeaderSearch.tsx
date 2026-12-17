@@ -1,44 +1,63 @@
 "use client";
 
 import { Search } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 /**
- * Search in the header, where streaming apps keep it, so it's one step from any page - not
- * only from the home hero (2026-12-17). Hidden on /search, which has its own full-width
- * box with filters. On phones it's an icon that opens /search, whose box autofocuses.
+ * Search in the header, where streaming apps keep it (2026-12-17): an icon that opens into
+ * a box, Netflix-style, and closes again when left empty. Hidden on /search, which has its
+ * own full-width box with filters.
  */
 export function HeaderSearch() {
   const pathname = usePathname();
   const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   if (pathname.startsWith("/search")) return null;
 
   return (
-    <>
-      <Link href="/search" aria-label="Search" className="flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:text-text sm:hidden">
-        <Search className="size-5" aria-hidden />
-      </Link>
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const query = q.trim();
-          router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const query = q.trim();
+        router.push(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+      }}
+      className={cn(
+        "flex items-center border transition-colors duration-300",
+        open ? "border-text/80 bg-bg/80" : "border-transparent",
+      )}
+    >
+      <button
+        type={open ? "submit" : "button"}
+        aria-label={open ? "Search" : "Open search"}
+        onClick={() => {
+          if (!open) {
+            setOpen(true);
+            requestAnimationFrame(() => input.current?.focus());
+          }
         }}
-        className="hidden items-center gap-2 rounded-full border border-border bg-surface-raised/70 px-3 transition-colors focus-within:border-accent/60 sm:flex"
+        className="flex size-9 shrink-0 items-center justify-center text-text"
       >
-        <Search className="size-4 shrink-0 text-muted" aria-hidden />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Titles, people, plots"
-          aria-label="Search Latino films and series"
-          className="w-36 bg-transparent py-1.5 text-sm text-text placeholder:text-muted focus:outline-none lg:w-52"
-        />
-      </form>
-    </>
+        <Search className="size-5" aria-hidden />
+      </button>
+      <input
+        ref={input}
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onBlur={() => !q && setOpen(false)}
+        onKeyDown={(e) => e.key === "Escape" && (setQ(""), setOpen(false))}
+        tabIndex={open ? 0 : -1}
+        placeholder="Titles, people, plots"
+        aria-label="Search Latino films and series"
+        className={cn(
+          "bg-transparent text-sm text-text placeholder:text-muted transition-[width,padding] duration-300 focus:outline-none",
+          open ? "w-40 pr-2 sm:w-60" : "w-0 p-0",
+        )}
+      />
+    </form>
   );
 }

@@ -152,6 +152,10 @@ export interface TitleCard {
   leadActor: string | null;
   leadActorGender: PersonGender | null;
   posterKey: string | null;
+  /** R2 key of the TMDB backdrop: the landscape art of the home page's rows. Optional because
+   *  search responses cached before it was added don't carry it - a card without one falls
+   *  back to its poster. */
+  backdropKey?: string | null;
   blurbTeaser: string | null;
   inclusionTypes: InclusionType[];
   inclusionTypesWithConfidence: TagWithConfidence[];

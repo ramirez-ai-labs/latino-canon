@@ -103,7 +103,7 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
     <article className="relative isolate">
       {/* The streaming-style header: the backdrop behind the poster and title block, fading
           into the page. Without one, the page starts at the poster as before. */}
-      {backdrop && <Backdrop src={backdrop} className="-top-10 h-[480px] sm:h-[560px]" />}
+      {backdrop && <Backdrop src={backdrop} className="-top-40 h-[600px] sm:h-[680px]" />}
       <div className={`relative grid grid-cols-1 gap-8 sm:grid-cols-[240px_1fr] ${backdrop ? "pt-32 sm:pt-48" : ""}`}>
         <div className="group relative aspect-2/3 w-full overflow-hidden rounded-2xl bg-surface-raised shadow-[var(--shadow-xl)] animate-slide-in-up">
           <Image src={posterUrl(title.posterKey)} alt="" fill sizes="240px" className="object-cover" priority />
