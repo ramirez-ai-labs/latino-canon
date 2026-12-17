@@ -7,6 +7,7 @@ import { titlesRoute } from "./routes/titles.js";
 import { collectionsRoute } from "./routes/collections.js";
 import { feedbackRoute } from "./routes/feedback.js";
 import { postersRoute } from "./routes/posters.js";
+import { backdropsRoute } from "./routes/backdrops.js";
 import { evalRunsRoute } from "./routes/eval-runs.js";
 import { openapiRoute } from "./routes/openapi.js";
 import { docsRoute } from "./routes/docs.js";
@@ -35,6 +36,7 @@ app.route("/titles", titlesRoute);
 app.route("/collections", collectionsRoute);
 app.route("/feedback", feedbackRoute);
 app.route("/posters", postersRoute);
+app.route("/backdrops", backdropsRoute);
 app.route("/eval-runs", evalRunsRoute);
 app.route("/agents", agentsRoute);
 

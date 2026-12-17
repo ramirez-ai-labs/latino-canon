@@ -38,6 +38,7 @@ function details(overrides: Partial<TmdbDetails> = {}): TmdbDetails {
     originalTitle: "Mi Familia",
     overview: "Three generations of a Mexican-American family in East LA.",
     posterPath: "/mifamilia.jpg",
+    backdropPath: "/mifamilia-wide.jpg",
     releaseYear: 1995,
     lastYear: null,
     countries: ["US"],

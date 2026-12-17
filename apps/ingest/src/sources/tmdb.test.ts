@@ -106,6 +106,7 @@ describe("fetchTmdbDetails", () => {
           original_title: "Mi Familia",
           overview: "Three generations of a Mexican-American family in East LA.",
           poster_path: "/mifamilia.jpg",
+          backdrop_path: "/mifamilia-wide.jpg",
           release_date: "1995-05-03",
           runtime: 128,
           popularity: 8.4,
@@ -133,6 +134,7 @@ describe("fetchTmdbDetails", () => {
 
     expect(details.title).toBe("Mi Familia");
     expect(details.imdbId).toBe("tt0115963");
+    expect(details.backdropPath).toBe("/mifamilia-wide.jpg");
     expect(details.releaseYear).toBe(1995);
     expect(details.lastYear).toBeNull();
     expect(details.countries).toEqual(["US"]);

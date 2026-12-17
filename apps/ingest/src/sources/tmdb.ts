@@ -21,6 +21,8 @@ export interface TmdbDetails {
   originalTitle: string;
   overview: string;
   posterPath: string | null;
+  /** TMDB's wide still (16:9), for the home hero and the title-page header. */
+  backdropPath: string | null;
   releaseYear: number;
   lastYear: number | null;
   countries: string[]; // ISO 3166-1 alpha-2
@@ -140,6 +142,7 @@ interface TmdbRaw {
   original_name?: string;
   overview?: string;
   poster_path?: string | null;
+  backdrop_path?: string | null;
   release_date?: string;
   first_air_date?: string;
   last_air_date?: string;
@@ -210,6 +213,7 @@ export async function fetchTmdbDetails(env: Env, id: number, kind: "film" | "ser
     originalTitle: raw.original_title ?? raw.original_name ?? raw.title ?? raw.name ?? "",
     overview: raw.overview ?? "",
     posterPath: raw.poster_path ?? null,
+    backdropPath: raw.backdrop_path ?? null,
     releaseYear,
     lastYear: raw.last_air_date ? Number(raw.last_air_date.slice(0, 4)) : null,
     countries: kind === "series"

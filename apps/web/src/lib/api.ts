@@ -171,6 +171,12 @@ export async function listRecentTitles(limit = 5): Promise<Title[]> {
   return titles.filter((t): t is Title => t !== null);
 }
 
+/** A cached backdrop's URL, or null when the title has none (the page falls back to the poster). */
+export function backdropUrl(key: string | null | undefined): string | null {
+  if (!key) return null;
+  return `${process.env.PUBLIC_API_URL ?? ""}/backdrops/${key.replace(/^backdrops\//, "")}`;
+}
+
 export function posterUrl(key: string | null): string {
   if (!key) return "/poster-placeholder.svg";
   return `${process.env.PUBLIC_API_URL ?? ""}/posters/${key.replace(/^posters\//, "")}`;

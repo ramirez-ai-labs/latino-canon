@@ -433,6 +433,45 @@ export const ingestOpenApiSpec = {
         },
       },
     },
+    "/backfill-backdrops": {
+      post: {
+        summary: "Cache TMDB backdrops in R2",
+        description:
+          "Fetch the backdrop for titles whose backdrop_key is still NULL and cache it in R2 - no Workers AI " +
+          "neurons. At most 20 titles a call (two outbound requests each, under the free plan's 50); repeat " +
+          "until remaining is 0. A title TMDB has no backdrop for is marked checked with an empty key.",
+        tags: ["Admin"],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: { type: "object", properties: { limit: { type: "number", default: 20, maximum: 20 } } },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Backfill result",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    checked: { type: "number" },
+                    cached: { type: "number" },
+                    none: { type: "number", description: "TMDB had no backdrop" },
+                    errors: { type: "array", items: { type: "string" } },
+                    remaining: { type: "number", description: "Titles still unchecked" },
+                  },
+                },
+              },
+            },
+          },
+          "401": { description: "Unauthorized" },
+        },
+      },
+    },
     "/regenerate-blurbs": {
       post: {
         summary: "Rewrite old blurbs under the current prompt",

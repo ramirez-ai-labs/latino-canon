@@ -98,6 +98,8 @@ export interface Title {
   language: string[];
   synopsis: string | null;
   posterKey: string | null;
+  /** TMDB's wide still, cached in R2 (`backdrops/<id>.jpg`); null when there's none or it isn't cached yet. */
+  backdropKey: string | null;
   popularity: number;
   runtime: number | null;
   credits: Credit[];

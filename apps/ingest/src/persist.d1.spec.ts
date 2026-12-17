@@ -40,6 +40,7 @@ function makeTitle(overrides: Partial<Title> = {}): Title {
     language: ["en"],
     synopsis: "A test synopsis.",
     posterKey: null,
+    backdropKey: null,
     popularity: 5,
     runtime: 100,
     credits: [],

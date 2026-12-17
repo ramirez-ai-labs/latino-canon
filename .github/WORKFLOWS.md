@@ -98,6 +98,12 @@ Merged seed titles are **not** ingested by a workflow. The ingest worker's daily
   - Refuses more than 20 without `override_reason`; a budget refusal (409) fails the run with the reason
 - **Note**: while it runs daily, an eval that needs the day's 70B slot runs before 10:00 UTC or with an override
 
+### backfill-backdrops.yml
+- **Trigger**: manual only (`workflow_dispatch`)
+- **Purpose**: one-time catch-up, caching TMDB backdrops in R2 for titles ingested before migration 0038 (new ingests cache their own)
+- **What it does**: calls ingest's `POST /backfill-backdrops` 20 titles at a time until none are unchecked, or until a batch makes no progress (only errors)
+- **Note**: TMDB and R2 only, no Workers AI neurons; safe to re-run
+
 ---
 
 ## Evaluation

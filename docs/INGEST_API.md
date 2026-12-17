@@ -248,6 +248,24 @@ embedding text, so run `/rebuild-vectors` afterwards.
 
 ---
 
+### `POST /backfill-backdrops` (Admin)
+
+Cache TMDB's backdrop (the wide still, `w1280`) in R2 as `backdrops/<id>.jpg` for titles whose
+`backdrop_key` is still null, for the home hero and the title-page header. A title TMDB has no
+backdrop for gets an empty key, so it isn't asked again. At most 20 titles a call: each takes two
+outbound requests (details, then the image), and the free plan allows 50. New ingests cache the
+backdrop themselves, so this is for titles ingested before it existed.
+
+**Request:** `{ "limit": 20 }` · **Response:** `{ "checked": 20, "cached": 18, "none": 2, "errors": [], "remaining": 473 }`
+
+**Run all of it:** `pnpm --filter @latino-canon/ingest backfill:backdrops` (needs `INGEST_URL` and
+`INGEST_ADMIN_TOKEN`) loops until `remaining` is 0, or stops when a batch only errors.
+
+**Cost:** 0 Workers AI neurons (TMDB and R2 only). Backdrops aren't embedded, so no vector
+rebuild is needed.
+
+---
+
 ### `POST /backfill-content-advisory` (Admin)
 
 Classify `general` / `mature` for titles whose `content_advisory` is still null, using the

@@ -121,6 +121,7 @@ interface TitleRow {
   languages: string;
   synopsis: string | null;
   poster_key: string | null;
+  backdrop_key: string | null;
   popularity: number;
   runtime: number | null;
   representation_handling: RepresentationHandling | null;
@@ -228,6 +229,8 @@ titlesRoute.get("/:id", async (c) => {
     language: JSON.parse(title.languages) as string[],
     synopsis: title.synopsis,
     posterKey: title.poster_key,
+    // '' means TMDB had none (see migration 0038); readers only need present or absent.
+    backdropKey: title.backdrop_key || null,
     popularity: title.popularity,
     runtime: title.runtime,
     credits: credits.results.map((r) => ({
