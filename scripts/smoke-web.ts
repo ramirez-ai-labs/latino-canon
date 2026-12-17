@@ -90,12 +90,14 @@ const CHECKS: Check[] = [
     run: async () => {
       const home = await get("/");
       if (!/localStorage\.getItem\("lc-theme"\)/.test(home.html)) return "theme init script missing from <head>";
+      // Dark is the default (2026-12-17): the init script only ever sets the light theme.
+      if (!/==="light"\)document\.documentElement\.dataset\.theme="light"/.test(home.html)) return "init script doesn't apply a stored light choice";
       const css = [...home.html.matchAll(/href="(\/_next\/static\/[^"]+\.css)"/g)].map((m) => m[1]!);
       if (css.length === 0) return "no stylesheet linked";
       const sheets = await Promise.all(css.map((href) => get(href).then((p) => p.html)));
       const all = sheets.join("\n");
       const lacks = [
-        [/\[data-theme=["']?dark["']?\]/, "the dark-theme selector"],
+        [/\[data-theme=["']?light["']?\]/, "the light-theme selector"],
         [/#f4efe6/i, "Cartelera paper (light)"],
         [/#121110/i, "Filmoteca charcoal (dark)"],
       ].filter(([re]) => !(re as RegExp).test(all));
