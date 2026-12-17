@@ -2,7 +2,7 @@
 
 This project has no dashboard, no alerting, and no Analytics Engine wired up — that's
 an honest gap, not an oversight to paper over (see [What's not here](#whats-not-here)).
-What it does have is eight real incidents that already happened in production, each
+What it does have is ten real incidents that already happened in production, each
 of which would have been caught in minutes by someone actually watching the right
 signal instead of stumbling into it days later. This doc exists so the next person
 (including future-you) doesn't have to rediscover the same failure modes by hand. The
@@ -195,6 +195,44 @@ writes the blurb with no manual step.
 **What should have caught this sooner:** a test fixture with quotes in it. Retries don't help
 against a deterministic failure; at temperature 0, the same prompt gets the same broken
 reply, so the fix has to be in the parser.
+
+### 9. Thirteen titles deleted as "invalid data", and nine of them weren't
+
+**What happened:** On 2026-09-18 the ingest got a 404 from TMDB for 13 pinned seed titles
+(#110). They were removed from the seed as "invalid TMDB IDs" (#111), and #112 deleted the
+161 records they left behind (13 ingest jobs, 148 people). Nine of those IDs were valid. The
+same IDs were re-added on 2026-10-13 (#326) and ingested cleanly: *Tatuagem*, *O Céu de
+Suely*, *La jaula de oro*, *O Menino e o Mundo* and five more. Two really had wrong IDs
+(*The Thin Yellow Line*, *A Wolf at the Door*) and came back with corrected ones. Two (*The
+Offended*, *Elite Squad 2*) haven't come back. The repo doesn't record why those IDs
+returned 404 that day.
+
+**Fix:** #326 restored eleven, under their original-language titles with the English ones
+as aliases. A seed title can no longer just disappear: CI rejects a seed change that drops
+a title without an entry in the `removed` ledger and a reason (#241).
+
+**What should have caught this sooner:** the 404 was read as a verdict on the data instead
+of a symptom to look into. Opening one of the IDs on TMDB's site would have shown the film
+was there. In a canon about whose stories are complete, "remove it until we know" quietly
+erased nine Latin American films for almost a month.
+
+### 10. Most series and specials were called "the film"
+
+**What happened:** Found 2026-12-17, reviewing the site before a talk: 33 of 37 series and
+specials had blurbs calling them a film. "The film is about three Latinx cousins…"
+(*Gentefied*), and "La Reina del Sur is a series about… The film won 7 awards". The blurb
+prompt offered "the film" or "the series" but never said which the work was. With nothing
+to go on, the model chose film, and the v3 judge passed it: it checks claims against
+sources, and none of the sources said what kind of work it was.
+
+**Fix:** #371. The prompt now opens with a WORK line naming the kind, outside the SOURCES
+block, so the frozen judge's input is unchanged. `blurbTextProblems` holds a series or
+special blurb that says film or movie, at ingest and on regeneration. Migrations 0035 and
+0036 corrected the 33 live blurbs.
+
+**What should have caught this sooner:** a gate catches what it was built to look for.
+The groundedness judge and the citation check both passed these blurbs. Nothing checked
+the text against the catalog's own metadata, which knew all along which titles were series.
 
 ---
 

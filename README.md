@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **493 Latino-led films, series and specials, searchable by title, person or half-remembered plot in English
-or Spanish: 0.83 recall@5 on a 97-query golden set, at $0 a month on Cloudflare's free tier.**
+or Spanish: 0.81 recall@5 on a 97-query golden set (2026-12-17), at $0 a month on Cloudflare's free tier.**
 
 A Spotify-like search experience for Latino-led films and series: curate, index, and
 surface Latino-focused cinema and TV with rich context and fast, intuitive search.
@@ -17,6 +17,18 @@ podcast and Latino AI Summit talks. It decides on purpose what counts as Latino-
 
 It is also an **AI-engineering reference project**: every AI component runs on
 Cloudflare's free tier, is observable, and is evaluated.
+
+### Try it
+
+- **Search the canon:** [latino-canon-web.ai-builders-studio-latinx.workers.dev](https://latino-canon-web.ai-builders-studio-latinx.workers.dev/).
+  Type it the way you remember it: *cousins trying to save their grandpa's taco shop*, or in
+  Spanish, *niños migrantes de Guatemala viajan en tren hacia Estados Unidos*.
+- **See how well the AI works:** the [Eval page](https://latino-canon-web.ai-builders-studio-latinx.workers.dev/eval)
+  publishes every test run, including the weak results.
+- **Ask your AI assistant:** connect Claude, ChatGPT or Cursor to
+  `https://latino-canon-mcp.ai-builders-studio-latinx.workers.dev/mcp` ([how](docs/MCP.md)).
+- **Tell us who's missing:** [suggest a title](https://github.com/ramirez-ai-labs/latino-canon/issues/new?template=suggest-a-title.yml).
+  Every title is checked against [CRITERIA.md](apps/ingest/src/seed/CRITERIA.md) before it goes in.
 
 ---
 
@@ -85,7 +97,7 @@ or PR that shows it, with the number it moved.
 | **CD with verification** | Path-scoped deploys; migrations applied first, and the ingest deploy waits for them; every deploy checks itself live: a retrieval eval gate, an MCP client smoke test, a web smoke test [#264](https://github.com/ramirez-ai-labs/latino-canon/pull/264), [#281](https://github.com/ramirez-ai-labs/latino-canon/pull/281) | Each deploy proves it works, not just that it built |
 | **Evaluate before merge** | Ranking changes measured on a non-live Worker version (`wrangler versions upload`) against the live baseline [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | Regressions found before users see them |
 | **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.7.0 |
-| **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from eight real incidents ([monitoring.md](docs/operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
+| **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from ten real incidents ([monitoring.md](docs/operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
 | **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 493 titles live (2026-12-17) |
 | **Supply chain** | A weekly `pnpm audit` in CI with targeted overrides ([security-audit.yml](.github/workflows/security-audit.yml)) | All 49 open Dependabot alerts (7 critical) closed by one coordinated vitest/vite/pool-workers upgrade ([#310](https://github.com/ramirez-ai-labs/latino-canon/pull/310)); a new advisory fails the next PR |
 
@@ -493,7 +505,7 @@ Dependabot alerts with one coordinated test-toolchain upgrade (#310) (see the
 [release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.7.0)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the design philosophy behind
 what's built vs. what's next, and a prioritized backlog. See [docs/operations/monitoring.md](docs/operations/monitoring.md)
 for how to operate this in production: resource names, AI Gateway/neuron-budget checks, and an
-incident response runbook built around eight real production incidents. See [docs/FEATURES_COMPLETED.md](docs/FEATURES_COMPLETED.md)
+incident response runbook built around ten real production incidents. See [docs/FEATURES_COMPLETED.md](docs/FEATURES_COMPLETED.md)
 for a summary of all shipped features.
 
 The ingest resolve → fetch → normalize → persist → classify → embed → blurb path

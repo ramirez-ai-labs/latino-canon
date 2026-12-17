@@ -1,0 +1,37 @@
+name: Suggest a title
+description: A Latino-led film or series that's missing from the canon.
+title: "Suggest: <title> (<year>)"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us who's missing. Every title is checked against
+        [CRITERIA.md](https://github.com/ramirez-ai-labs/latino-canon/blob/main/apps/ingest/src/seed/CRITERIA.md)
+        before it goes in, so a source for each credit helps the most.
+  - type: input
+    id: title
+    attributes:
+      label: Title and year
+      description: The original title if it isn't in English, plus any English title.
+      placeholder: "La jaula de oro (2013), The Golden Dream"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options: [Film, Series, Stand-up special]
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it belongs
+      description: Who directed, created, produced or stars in it, or how it's about the community. One link per credit, please (an interview, a festival page, Wikipedia).
+    validations:
+      required: true
+  - type: input
+    id: tmdb
+    attributes:
+      label: TMDB link (optional)
+      placeholder: https://www.themoviedb.org/movie/186976
