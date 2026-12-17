@@ -23,11 +23,12 @@ export const metadata: Metadata = {
   description: "A search experience for Latino-led films and series.",
 };
 
+// Four items (2026-12-17). Explore and Catalog were the same browse page twice, and
+// Collections was a scroll to the home page. /catalog now redirects to /search.
 const NAV_LINKS = [
-  { href: "/search", label: "Explore" },
-  { href: "/catalog", label: "Catalog" },
-  { href: "/#collections", label: "Collections" },
-  { href: "/eval", label: "Eval" },
+  { href: "/search", label: "Search" },
+  { href: "/collections", label: "Collections" },
+  { href: "/eval", label: "Evals" },
   { href: "/about", label: "About" },
 ];
 
@@ -40,20 +41,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-bg text-text antialiased">
         <header className="sticky top-0 z-50 border-b-[1.5px] border-ink-rule bg-bg">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+          {/* Phones used to get no nav at all (it was hidden below sm). Now it wraps to a
+              second row under the logo; from sm up it sits beside the theme toggle. */}
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2.5 px-6 py-3.5">
             <Link href="/" className="font-display text-[1.35rem] font-extrabold tracking-tight">
               Latino <span className="text-accent">Canon</span>
             </Link>
-            <div className="flex items-center gap-5">
-              <nav className="hidden items-center gap-6 text-[0.8rem] font-medium uppercase tracking-[0.08em] text-muted sm:flex">
-                {NAV_LINKS.map((l) => (
-                  <Link key={l.href} href={l.href} className="transition-colors hover:text-text">
-                    {l.label}
-                  </Link>
-                ))}
-              </nav>
-              <ThemeToggle />
-            </div>
+            <nav className="order-last flex w-full items-center justify-between text-[0.75rem] font-medium uppercase tracking-[0.08em] text-muted sm:order-none sm:ml-auto sm:w-auto sm:justify-start sm:gap-6 sm:text-[0.8rem]">
+              {NAV_LINKS.map((l) => (
+                <Link key={l.href} href={l.href} className="py-1 transition-colors hover:text-text">
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+            <ThemeToggle />
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-10">{children}</main>

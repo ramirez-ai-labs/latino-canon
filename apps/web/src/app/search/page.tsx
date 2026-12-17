@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ApiError, curateSearch, getFilterOptions, search, searchParamsFromUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const metadata = { title: "Explore" };
+export const metadata = { title: "Search" };
 export const dynamic = "force-dynamic";
 
 const PER_PAGE = 50;
