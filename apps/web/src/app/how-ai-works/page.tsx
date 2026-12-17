@@ -139,7 +139,7 @@ export default async function HowAiWorksPage({ searchParams }: { searchParams: P
       wrong: "It can miss the film you meant, or rank it too low, especially for vague or genre-only searches.",
       check: (
         <>
-          97 test searches with known right answers run after every code change. A change that makes search worse is
+          More than 100 test searches with known right answers run after every code change. A change that makes search worse is
           flagged.
           {s.search != null && <> Right now the right film is in the top 5 for {pct(s.search)} of them.</>} If the AI is
           unavailable, search falls back to plain keyword matching instead of failing.
