@@ -1,6 +1,6 @@
 # Post-Week 3 Major Features
 
-All features listed below have been implemented, tested, and deployed to production (v1.0.0 through v1.7.0).
+All features listed below have been implemented, tested, and deployed to production (v1.0.0 through v1.8.0).
 
 ## Feature Inventory
 
@@ -174,6 +174,17 @@ retrieval eval after every api deploy with per-category scores on the Eval page.
 | Security upgrade: vitest 4, vite 7, vitest-pool-workers 0.22, workers-types 5, brace-expansion overrides; all 49 open Dependabot alerts closed | #310 | ✅ Complete | v1.7.0 |
 | Daily blurb regeneration (`regenerate-blurbs.yml`): 20 a day, dry run first, skips when nothing is due | #312 | ✅ Complete | v1.7.0 |
 | Cron heartbeat: `Promise.allSettled`, a `cron_runs` row per run, `GET /cron` | #313 | ✅ Complete | v1.7.0 |
+| MCP tool-selection eval with 11 hard cases written to fail a careless model, and a second model scored on the same set | #315 | ✅ Complete | v1.8.0 |
+| Curation eval: the agent's picks checked against each request's hard constraints from catalog metadata, no judge (v1 baseline precision@5 0.52) | #319 | ✅ Complete | v1.8.0 |
+| Agentic curation v2, a model that chooses its tools, behind `CURATE_AGENT` (default `v1`) until the curation eval's gate passes | #318, #320 | ✅ Built, not live | v1.8.0 |
+| Every cited source links to where it came from; TMDB credited | #328 | ✅ Complete | v1.8.0 |
+| Production countries named on title pages, with what they mean (financing, not heritage) | #329 | ✅ Complete | v1.8.0 |
+| Where to watch: a link to TMDB's watch page, or a note that it isn't available | #334 | ✅ Complete | v1.8.0 |
+| Short films labeled in search results, title pages and MCP output | #338 | ✅ Complete | v1.8.0 |
+| Browse sort options and a release-year filter | #342, #344 | ✅ Complete | v1.8.0 |
+| Every approved blurb passes the gate's checks: editor rewrites for held, uncited and series-called-film blurbs; the blurb prompt names the work's kind, and the gate holds a series or special called a film | #345, #346, #369, #371, #372 | ✅ Complete | v1.8.0 |
+| Catalog growth: 337 → 493 live titles, including 11 restored after incident 9 | #321–#362 | ✅ Complete | v1.8.0 |
+| README and runbook ready for the Latino AI Summit talk: Try it section, Suggest a title issue template, incidents 9 and 10 | #367, #370, #373 | ✅ Complete | v1.8.0 |
 | Latin American cinema expansion: 219 → 331 seed titles | #226–#253 | ✅ Merged; ingesting via the queue (279 live at release) | v1.3.0 |
 
 **All features including the two v1.0.0 nice-to-haves (OpenAPI + ESLint) are production-ready and live.**

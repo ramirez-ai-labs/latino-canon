@@ -472,6 +472,27 @@ about 200 neurons per title (dashboard headline, 3.38k → 4.6k for 6 titles).
 budget rule); then the classifier eval; harder MCP tool-selection cases; then 5 and 5b,
 facet queries first. A decision on `/feedback` is still open.
 
+### October to December: a bigger canon you can check (v1.8.0)
+
+- [x] **Harder MCP tool-selection cases** (#315) and the **curation eval** (#319, v1 baseline
+  precision@5 0.52). **Agentic curation v2** is built behind `CURATE_AGENT` (#318, #320) and
+  ships only when it clears that gate.
+- [x] **Title pages you can check:** every cited source links to where it came from (#328),
+  production countries are explained (#329), where to watch (#334), short-film labels (#338).
+  Browse sort and a release-year filter (#342).
+- [x] **Catalog 337 → 493**, from festival lineups and the tracking list. #326 restored eleven
+  of the 13 titles removed in September, nine with the same TMDB IDs (runbook incident 9).
+- [x] **Every approved blurb passes the gate's checks** (#345, #346, #369, #371, #372). 33 of
+  37 series and specials had been called "the film". The prompt now names the kind, and the
+  gate holds the next one (runbook incident 10).
+- [x] **Talk readiness:** README Try it section, a Suggest a title issue template (#373).
+- [x] **Release v1.8.0.**
+
+**Next (2026-12-17):** a full v3 groundedness run to replace the 0.685 baseline from
+2026-09-27 (~2.8k neurons, on a day with no ingest queue run). Facet queries are the
+weakest type (recall@5 0.496 on 2026-12-17), so item 5 comes next, then 5b. Then run the
+curation eval against v2.
+
 ## Immediate (do first — small, high-visibility)
 
 1. ~~**Fix the two empty homepage collections.**~~ **Done.** Core Canon populated

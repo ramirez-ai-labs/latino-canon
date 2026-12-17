@@ -96,7 +96,7 @@ or PR that shows it, with the number it moved.
 | **CI** | Every PR: lint with warning caps, typecheck, tests, the web build, seed validation, and a dependency audit ([validate-pr.yml](.github/workflows/validate-pr.yml)) | A merge that silently dropped seven titles is now caught in CI |
 | **CD with verification** | Path-scoped deploys; migrations applied first, and the ingest deploy waits for them; every deploy checks itself live: a retrieval eval gate, an MCP client smoke test, a web smoke test [#264](https://github.com/ramirez-ai-labs/latino-canon/pull/264), [#281](https://github.com/ramirez-ai-labs/latino-canon/pull/281) | Each deploy proves it works, not just that it built |
 | **Evaluate before merge** | Ranking changes measured on a non-live Worker version (`wrangler versions upload`) against the live baseline [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | Regressions found before users see them |
-| **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.7.0 |
+| **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.8.0 |
 | **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from ten real incidents ([monitoring.md](docs/operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
 | **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 493 titles live (2026-12-17) |
 | **Supply chain** | A weekly `pnpm audit` in CI with targeted overrides ([security-audit.yml](.github/workflows/security-audit.yml)) | All 49 open Dependabot alerts (7 critical) closed by one coordinated vitest/vite/pool-workers upgrade ([#310](https://github.com/ramirez-ai-labs/latino-canon/pull/310)); a new advisory fails the next PR |
@@ -494,15 +494,20 @@ or sources actually change.
 
 ## Status
 
-**v1.7.0.** v1.6.0 made search and its checks stronger. v1.7.0 makes the system hold itself
-to its own rules: the Workers AI budget rule is enforced in code, with a written reason for
-any override (#303); a tool-selection eval tests the MCP server's wording like code, 30/30 on
-its first run (#299); old blurbs are rewritten 20 a day behind the same gate new ones face
-(#312); and the daily cron leaves a heartbeat, so a quiet day no longer looks like a failed
-one (#313). It also rebuilds the Evals page as a summary strip and tabs with targets
-(#305–#307), builds the search filters from the catalog (#300, #301), and closes all 49 open
-Dependabot alerts with one coordinated test-toolchain upgrade (#310) (see the
-[release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.7.0)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the design philosophy behind
+**v1.8.0.** v1.7.0 made the system hold itself to its own rules. v1.8.0 is a bigger canon
+you can check. The catalog grew from 337 to 493 titles, through festival lineups
+(Sundance, SXSW, Venice, the SF Latino Film Festival) and eleven films restored after
+their removal in September, nine of which never had bad data (incident 9 in the runbook). Every cited source now
+links to where it came from (#328), and title pages say where to watch (#334), which
+countries produced a title and what that means (#329), and when a title is a short
+(#338). Browse gained sort options and a release-year filter (#342). Every approved
+blurb passes the gate's checks: the last held blurbs were approved by an editor (#345,
+#346), and 44 live blurbs that called a series a film or made uncited claims were fixed,
+with a check that holds the next one (#369, #371, #372). On the agent side, the MCP
+tool-selection eval gained 11 hard cases written to fail a careless model (#315), a
+curation eval set the v1 baseline at precision@5 0.52 (#319), and agentic curation v2
+is built behind a flag until it clears that gate (#320) (see the
+[release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.8.0)). See [docs/ROADMAP.md](docs/ROADMAP.md) for the design philosophy behind
 what's built vs. what's next, and a prioritized backlog. See [docs/operations/monitoring.md](docs/operations/monitoring.md)
 for how to operate this in production: resource names, AI Gateway/neuron-budget checks, and an
 incident response runbook built around ten real production incidents. See [docs/FEATURES_COMPLETED.md](docs/FEATURES_COMPLETED.md)
