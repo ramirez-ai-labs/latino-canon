@@ -1,4 +1,5 @@
 import { GENRES, INCLUSION_TYPE_DEFINITIONS, THEME_LABELS } from "./taxonomy.js";
+import type { TitleKind } from "./types.js";
 
 const inclusionBlock = Object.entries(INCLUSION_TYPE_DEFINITIONS)
   .map(([k, v]) => `- ${k}: ${v}`)
@@ -127,8 +128,9 @@ Constraints:
 - If an award source is given, use it for the second sentence (e.g. "It won 3 awards,
   including …"). Otherwise the second sentence is another sourced fact: who made it,
   where or when it's set, or what happens.
-- Refer to the work by its title (the credit sources name it) or as "the film" /
-  "the series" - never by a character's name.
+- Refer to the work by its title (the credit sources name it) or by the noun WORK gives
+  ("the film", "the series", "the special") - never by a character's name, and never
+  call a series or a special a film. WORK is context, not a source: don't cite it.
 - No hype adjectives ("stunning", "must-see").
 - "text" must be 40-360 characters - both bounds are hard requirements. Two sentences is
   usually enough; do not add a third sentence "for completeness" - that is the most
@@ -140,8 +142,22 @@ Constraints:
 Respond ONLY with JSON matching:
 {"text": string, "claims":[{"claim": string, "supportedBy": string}]}`;
 
-export function blurbUser(sources: { id: string; kind: string; text: string }[]): string {
+// Found live (2026-12-17): 33 of 37 series and specials had blurbs calling them "the film" -
+// Gentefied, Jane the Virgin, La Reina del Sur ("is a series… The film won 7 awards").
+// The prompt offered "the film" / "the series" but never said which the work was, and the
+// v3 judge passed it. The kind goes outside SOURCES so the frozen judge's input is unchanged.
+const WORK_NOUN: Record<TitleKind, string> = {
+  film: 'a film - call it "the film"',
+  series: 'a TV series - call it "the series", never "the film"',
+  special: 'a stand-up comedy special - call it "the special", never "the film"',
+};
+
+export function blurbUser(
+  work: { title: string; yearStart: number; kind: TitleKind },
+  sources: { id: string; kind: string; text: string }[],
+): string {
   return [
+    `WORK: ${work.title} (${work.yearStart}), ${WORK_NOUN[work.kind]}.`,
     "SOURCES:",
     ...sources.map((s) => `[${s.id}] (${s.kind}) ${s.text}`),
   ].join("\n");

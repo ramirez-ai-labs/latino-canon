@@ -117,7 +117,7 @@ export interface BlurbGroundingResult {
  * years and discarded until now: the one sourced way to say why a title is recognized.
  */
 /** What a blurb is written from - all ingest has, and all /regenerate-blurbs loads back from D1. */
-export type BlurbTitle = Pick<Title, "id" | "title" | "yearStart" | "synopsis" | "imdbId" | "credits">;
+export type BlurbTitle = Pick<Title, "id" | "title" | "yearStart" | "kind" | "synopsis" | "imdbId" | "credits">;
 
 export function blurbSources(t: BlurbTitle, awards: string | null): ResolvedBlurbSource[] {
   const work = `${t.title} (${t.yearStart})`;
@@ -145,7 +145,7 @@ export async function blurbForIngest(
     env,
     "blurb",
     BLURB_SYSTEM,
-    blurbUser(sources.map((s) => ({ id: s.id, kind: s.kind, text: s.text }))),
+    blurbUser(t, sources.map((s) => ({ id: s.id, kind: s.kind, text: s.text }))),
   );
   const result = parseLlm(blurbSchema, normalizeBlurbJson(extractJson(out)), "blurb");
   return {

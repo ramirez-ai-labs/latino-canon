@@ -89,4 +89,25 @@ describe("blurbTextProblems", () => {
     expect(blurbTextProblems("A reporter notes the town's silence as it tells its story [s1].")).toEqual([]);
     expect(blurbTextProblems("It is set in the southern states [s1]. She says little [s1].")).toEqual([]);
   });
+
+  it("flags a series or special called a film, the live blurbs of 2026-12-17", () => {
+    const reina = { title: "La Reina del Sur", kind: "series" as const };
+    expect(
+      blurbTextProblems("La Reina del Sur is a series about a woman who becomes a drug trafficking legend [s1]. The film won 7 awards [a1].", reina),
+    ).toEqual(["calls a series a film"]);
+    expect(blurbTextProblems("Film about 2 Mexican-American sisters [s1].", { title: "Vida", kind: "series" })).toEqual(["calls a series a film"]);
+    expect(
+      blurbTextProblems("Cristela Alonzo: Lower Classy is a comedy special [s1]. The movie was taped in Texas [s1].", {
+        title: "Cristela Alonzo: Lower Classy",
+        kind: "special",
+      }),
+    ).toEqual(["calls a special a film"]);
+  });
+
+  it("passes a film called a film, a series called a series, and a title with Film in it", () => {
+    expect(blurbTextProblems("The film is set in Recife [s1].", { title: "Rat Fever", kind: "film" })).toEqual([]);
+    expect(blurbTextProblems("The series won 7 awards [a1].", { title: "La Reina del Sur", kind: "series" })).toEqual([]);
+    expect(blurbTextProblems("Film Club follows a cinephile family [s1].", { title: "Film Club", kind: "series" })).toEqual([]);
+    expect(blurbTextProblems("Filmed in Bogotá [s1].", { title: "X", kind: "series" })).toEqual([]);
+  });
 });
