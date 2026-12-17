@@ -195,6 +195,8 @@ export default async function HomePage() {
           How titles qualify, and how the AI here is checked:{" "}
           <Link href="/about" className="text-accent underline-offset-2 hover:underline">About</Link>
           {" · "}
+          <Link href="/how-ai-works" className="text-accent underline-offset-2 hover:underline">How AI works</Link>
+          {" · "}
           <Link href="/eval" className="text-accent underline-offset-2 hover:underline">Evals</Link>
         </p>
       </div>

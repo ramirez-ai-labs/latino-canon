@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 
 // Home plus four (2026-12-17). Explore and Catalog were the same browse page twice, and
 // Collections was a scroll to the home page. /catalog now redirects to /search.
+// "How AI works" sits before Evals: where the AI is comes before how well it scores.
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/search", label: "Search" },
   { href: "/collections", label: "Collections" },
+  { href: "/how-ai-works", label: "How AI works" },
   { href: "/eval", label: "Evals" },
   { href: "/about", label: "About" },
 ];
