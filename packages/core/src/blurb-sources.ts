@@ -1,4 +1,4 @@
-import type { BlurbSource } from "./types.js";
+import type { BlurbSource, TitleKind } from "./types.js";
 
 /**
  * Blurb citations: the blurb model cites sources inline as `[s1]` (synopsis) / `[d0]`,
@@ -55,12 +55,13 @@ const NAMES_A_SOURCE_RE = /\baccording to\b|\bas (?:stated|noted|reported|listed
 // citation verb left with nothing to attribute. Only verbs that can't end a real clause:
 // "states", "notes", "reports" can ("…premiered in the United States [a1].").
 const DANGLING_CITATION_VERB_RE = /\b(?:says|per)\b\s*(?:and\b\s*)?(?=[.,;:]|$)/;
+const FILM_NOUN_RE = /\b(?:film|movie)\b/i;
 
 /**
  * What a reader would see wrong in a blurb that citation markers can't fix. Empty means
  * clean. A false positive only leaves a blurb for an editor, so the checks lean strict.
  */
-export function blurbTextProblems(text: string): string[] {
+export function blurbTextProblems(text: string, work?: { title: string; kind: TitleKind }): string[] {
   const prose = stripCitations(text);
   const problems: string[] = [];
   if (BARE_SOURCE_ID_RE.test(prose)) problems.push("bare source id");
@@ -69,6 +70,12 @@ export function blurbTextProblems(text: string): string[] {
   // The Pope's Toilet...): sourced, so the judge passed them, but with no footnotes a
   // reader can't see what backs them - the one thing this canon's blurbs promise.
   if (!/\[[a-z]\d/.test(text)) problems.push("no citations");
+  // The prompt now says what the work is (see blurbUser); this catches a model that calls a
+  // series or special "the film" anyway, which the judge doesn't (33 of 37 had, 2026-12-17).
+  // The title itself is removed first, so a series named "…Film…" isn't flagged.
+  if (work && work.kind !== "film" && FILM_NOUN_RE.test(prose.split(work.title).join(" "))) {
+    problems.push(`calls a ${work.kind} a film`);
+  }
   return problems;
 }
 
