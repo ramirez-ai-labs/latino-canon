@@ -39,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-screen bg-bg text-text antialiased">
+      {/* overflow-x-clip: full-bleed backdrops are 100vw wide, which includes the scrollbar.
+          clip, not hidden, so the sticky header keeps working. */}
+      <body className="min-h-screen overflow-x-clip bg-bg text-text antialiased">
         <header className="sticky top-0 z-50 border-b-[1.5px] border-ink-rule bg-bg">
           {/* Phones used to get no nav at all (it was hidden below sm). Now it wraps to a
               second row under the logo; from sm up it sits beside the theme toggle. */}

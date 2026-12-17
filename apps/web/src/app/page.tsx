@@ -4,7 +4,8 @@ import { SearchBar } from "@/components/SearchBar";
 import { CollectionTiles } from "@/components/CollectionTiles";
 import { TitleCard } from "@/components/TitleCard";
 import { Rail, RailItem } from "@/components/ui/Rail";
-import { getCollection, listCollections, listRecentTitles } from "@/lib/api";
+import { Backdrop } from "@/components/Backdrop";
+import { backdropUrl, getCollection, getTitle, listCollections, listRecentTitles } from "@/lib/api";
 import { MODEL_TAG_DISPLAY_THRESHOLD, primaryCreativeLead, stripCitations } from "@latino-canon/core";
 import type { TitleCard as TitleCardType } from "@latino-canon/core";
 
@@ -104,10 +105,17 @@ export default async function HomePage() {
     listRecentTitles(5).catch(() => []),
   ]);
   const recentCards = recentTitles.map(titleToCard);
+  // The hero's backdrop: one Core Canon title a day, the same for everyone that UTC day.
+  // A title with no backdrop (TMDB has none, or not cached yet) leaves the plain hero.
+  const day = Math.floor(Date.now() / 86_400_000);
+  const pick = core && core.items.length > 0 ? core.items[day % core.items.length] : null;
+  const featured = pick ? await getTitle(pick.id).catch(() => null) : null;
+  const backdrop = backdropUrl(featured?.backdropKey);
 
   return (
     <div className="flex flex-col gap-16">
-      <section className="relative px-6 pb-4 pt-16 text-center sm:px-12 sm:pt-24">
+      <section className="relative isolate px-6 pb-4 pt-16 text-center sm:px-12 sm:pt-24">
+        {backdrop && <Backdrop src={backdrop} className="-top-10 h-[calc(100%+6rem)]" />}
         <div className="relative mx-auto max-w-3xl">
           {/* The project's spirit, not its inclusion rule: some titles qualify by subject,
               star or producer rather than a Latino director (Che, Quinceañera), so the
@@ -147,6 +155,15 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
+
+          {featured && backdrop && (
+            <Link
+              href={`/title/${featured.id}`}
+              className="mt-10 inline-block text-xs font-medium uppercase tracking-[0.12em] text-muted transition-colors hover:text-accent"
+            >
+              From the Core Canon: <span className="normal-case tracking-normal text-text">{featured.title}</span> ({featured.yearStart}) →
+            </Link>
+          )}
         </div>
       </section>
 
