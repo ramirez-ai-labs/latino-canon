@@ -84,7 +84,7 @@ function CardRail({ cards }: { cards: TitleCardType[] }) {
   return (
     <Rail>
       {cards.map((t, i) => (
-        <RailItem key={t.id} className="w-[42vw] sm:w-[220px]" style={{ animation: `slide-in-up 0.6s ease-out ${i * 50}ms both` }}>
+        <RailItem key={t.id} className="w-[38vw] sm:w-[180px]" style={{ animation: `slide-in-up 0.6s ease-out ${i * 50}ms both` }}>
           <TitleCard title={t} />
         </RailItem>
       ))}
