@@ -5,8 +5,8 @@ import { cn } from "@/lib/utils";
  * Who does a step on /how-ai-works: a person, the AI, or data pulled from a public
  * source. One color each, used everywhere on the page, so "where is the AI?" can be
  * answered at a glance: ink is a person, the accent is AI, the data blue is a source.
- * Not gold for people: in the dark theme gold (#d9b36a) and the accent (#e3a857) are the
- * same amber, and the whole point is telling a person from the AI.
+ * Not gold for people: under Cartelera, gold and the accent were the same amber in the dark
+ * theme. Papel Picado separates them, but ink keeps "person" neutral next to every accent.
  */
 export type Actor = "person" | "ai" | "data";
 

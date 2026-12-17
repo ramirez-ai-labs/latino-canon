@@ -103,8 +103,9 @@ const CHECKS: Check[] = [
       const all = sheets.join("\n");
       const lacks = [
         [/\[data-theme=["']?light["']?\]/, "the light-theme selector"],
-        [/#f4efe6/i, "Cartelera paper (light)"],
-        [/#121110/i, "Filmoteca charcoal (dark)"],
+        // Papel Picado (2026-12-17): festival blue (dark, the default) and its paper (light).
+        [/#0b1530/i, "Papel Picado blue (dark)"],
+        [/#f6f8ff/i, "Papel Picado paper (light)"],
       ].filter(([re]) => !(re as RegExp).test(all));
       return lacks.length ? `stylesheet lacks ${lacks.map(([, what]) => what).join(", ")}` : null;
     },
