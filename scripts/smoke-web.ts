@@ -72,6 +72,15 @@ const CHECKS: Check[] = [
   },
   // Where to watch: a TMDB watch link, or the "not available" line when TMDB lists no US offers.
   { name: "title page", run: expectPage("/title/coco-2017", 200, ["Coco", "Why it matters", /More like this|Related titles/, /themoviedb\.org\/movie\/\d+\/watch\?locale=US|Not available/]) },
+  // The nav's four links (2026-12-17): /collections was a 404 behind a home-page anchor, and
+  // /catalog duplicated /search, so it redirects there keeping its filters.
+  { name: "collections index", run: expectPage("/collections", 200, ["Collections", 'href="/collections/core-canon"']) },
+  { name: "catalog redirects to search", run: async () => {
+      const res = await fetch(`${BASE}/catalog?kind=series`, { redirect: "manual", headers: { "user-agent": "latino-canon-smoke" } });
+      const to = res.headers.get("location") ?? "";
+      return res.status === 308 && /\/search\?kind=series$/.test(to) ? null : `HTTP ${res.status} to "${to}", expected 308 to /search?kind=series`;
+    } },
+  { name: "nav", run: expectPage("/", 200, ['href="/search"', 'href="/collections"', 'href="/eval"', 'href="/about"']) },
   { name: "evals", run: expectPage("/eval", 200, ["Evals", "Search quality over time"]) },
   // The colophon must name this release - the version the deploy was built from.
   { name: "about + edition", run: expectPage("/about", 200, ["About Latino Canon", "Edition", `v${version}`]) },

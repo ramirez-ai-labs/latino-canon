@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBar } from "@/components/SearchBar";
+import { CollectionTiles } from "@/components/CollectionTiles";
 import { TitleCard } from "@/components/TitleCard";
 import { Rail, RailItem } from "@/components/ui/Rail";
 import { getCollection, listCollections, listRecentTitles } from "@/lib/api";
@@ -157,22 +158,10 @@ export default async function HomePage() {
       )}
 
       {collections.length > 0 && (
-        // The nav's "Collections" link lands here (/#collections).
+        // id kept so old /#collections links still land here (the nav now goes to /collections).
         <section id="collections">
-          <SectionHeader title="Collections" href="/catalog" linkLabel="Browse the full catalog →" />
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {collections.map((c) => (
-              <li key={c.slug}>
-                <Link
-                  href={`/collections/${c.slug}`}
-                  className="block h-full rounded-xl border border-border bg-surface-raised p-5 transition-colors hover:border-accent/60"
-                >
-                  <span className="font-semibold text-text">{c.title} →</span>
-                  <span className="mt-1 block text-sm text-muted">{c.description}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <SectionHeader title="Collections" href="/search" linkLabel="Browse the full catalog →" />
+          <CollectionTiles collections={collections} />
         </section>
       )}
 
