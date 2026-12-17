@@ -118,16 +118,15 @@ function Row({ title, href, cards }: { title: string; href?: string; cards: Titl
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
   const railSlugs = RAIL_SLUGS.filter((slug) => collections.some((c) => c.slug === slug));
-  // The billboard no longer depends on the Core Canon's items, so it loads alongside them.
-  const [rails, recentTitles, featured] = await Promise.all([
+  const [rails, recentTitles] = await Promise.all([
     Promise.all(railSlugs.map((slug) => getCollection(slug).catch(() => null))),
     listRecentTitles(5).catch(() => []),
-    pickFeatured(),
   ]);
   const railCollections = rails.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
   const core = railCollections.find((c) => c.slug === "core-canon");
   const others = railCollections.filter((c) => c.slug !== "core-canon");
   const recentCards = recentTitles.map(titleToCard);
+  const featured = await pickFeatured(core?.items ?? []);
 
   return (
     // Full-bleed, like a streaming home: out of main's max-width, rows on 4vw gutters.
@@ -204,32 +203,18 @@ export default async function HomePage() {
 }
 
 /**
- * Titles whose backdrops were checked by eye for the billboard (2026-12-17): the art has to
- * leave the left side for the text and hold up at full width. Left out of the Core Canon:
- * Y tu mamá también (rated mature - not the first thing a home page shows), El Norte (a dim,
- * muddy frame), My Family and Real Women Have Curves (the people sit where the text goes).
- * A title added here needs the same look at its /backdrops/ image first.
+ * The billboard's title: a different pick on each visit, from the Core Canon (2026-12-17).
+ * #382 narrowed it to six titles whose backdrops were checked by eye; the whole Core Canon
+ * is the faster answer for now, and some frames (El Norte's is dim; My Family's and Real
+ * Women Have Curves' people sit where the text goes) look weaker. A mature title (Y tu mamá
+ * también) is never the front door, nor a pick with no cached backdrop or approved note.
+ * Null after BILLBOARD_TRIES misses: the page then opens on the first row.
  */
-const BILLBOARD_IDS = [
-  "coco-2017",
-  "in-the-heights-2021",
-  "selena-1997",
-  "stand-and-deliver-1988",
-  "machuca-2004",
-  "jane-the-virgin-2014",
-];
-
-/**
- * The billboard's title: a different pick on each visit, from BILLBOARD_IDS. It was one
- * Core Canon title a day, which read as a fixed page - and the day it landed on Y tu mamá
- * también, that was the site's front door. A pick with no cached backdrop, no approved
- * note or a mature rating is skipped. Null after BILLBOARD_TRIES misses: the page then
- * opens on the first row.
- */
-async function pickFeatured(): Promise<{ title: Title; backdrop: string } | null> {
-  const start = Math.floor(Math.random() * BILLBOARD_IDS.length);
-  for (let i = 0; i < Math.min(BILLBOARD_TRIES, BILLBOARD_IDS.length); i++) {
-    const title = await getTitle(BILLBOARD_IDS[(start + i) % BILLBOARD_IDS.length]!).catch(() => null);
+async function pickFeatured(items: TitleCardType[]): Promise<{ title: Title; backdrop: string } | null> {
+  const pool = items.filter((t) => t.contentAdvisory !== "mature" && t.backdropKey);
+  const start = Math.floor(Math.random() * pool.length);
+  for (let i = 0; i < Math.min(BILLBOARD_TRIES, pool.length); i++) {
+    const title = await getTitle(pool[(start + i) % pool.length]!.id).catch(() => null);
     const backdrop = backdropUrl(title?.backdropKey);
     if (title && backdrop && title.blurb?.approved && title.contentAdvisory !== "mature") return { title, backdrop };
   }
