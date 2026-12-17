@@ -100,8 +100,8 @@ but not the cumulative total across many runs.
 
 **Fix:** none shipped yet — the practical guidance (spread large batches across
 more than one day, check current account-wide usage before a big batch) is
-documented in the README's
-["Free-tier budget"](../../README.md#the-workers-ai-neuron-budget-is-account-wide-and-ingestion-can-blow-it)
+documented in BUDGET.md's
+["Free-tier budget"](BUDGET.md#the-workers-ai-neuron-budget-is-account-wide-and-ingestion-can-blow-it)
 section but not enforced anywhere in code. See
 [ROADMAP.md item #15](../ROADMAP.md).
 

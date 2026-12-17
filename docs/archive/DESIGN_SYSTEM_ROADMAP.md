@@ -1,5 +1,7 @@
 # Latino Canon Design System Roadmap
 
+> **Archived 2026-12-17.** Superseded: see [docs/README.md](../README.md) for current docs.
+
 **Status:** In Progress (Phase 1-3 complete, Phase 4 pending)
 **Updated:** 2026-09-23
 
@@ -9,7 +11,7 @@ Comprehensive modern UI redesign transforming Latino Canon from functional to pr
 
 **Design Vision:** Premium. Intelligent. Alive.
 
-> **Under review (2026-09-27):** this palette (indigo, purple gradients, glassmorphism) reads as a generic AI-product look rather than a film canon. Three film-culture directions were proposed in [design/IDENTITY_DIRECTIONS.md](design/IDENTITY_DIRECTIONS.md); **Cartelera** (festival program) was chosen on 2026-09-27 and replaces Phase 4.
+> **Under review (2026-09-27):** this palette (indigo, purple gradients, glassmorphism) reads as a generic AI-product look rather than a film canon. Three film-culture directions were proposed in [design/IDENTITY_DIRECTIONS.md](../design/IDENTITY_DIRECTIONS.md); **Cartelera** (festival program) was chosen on 2026-09-27 and replaces Phase 4.
 
 ---
 

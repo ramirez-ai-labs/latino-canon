@@ -8,7 +8,7 @@ to them.
 
 ## Why change the identity
 
-The site's design system ([DESIGN_SYSTEM_ROADMAP.md](../DESIGN_SYSTEM_ROADMAP.md), "Premium. Intelligent.
+The site's design system ([DESIGN_SYSTEM_ROADMAP.md](../archive/DESIGN_SYSTEM_ROADMAP.md), "Premium. Intelligent.
 Alive.") is deep indigo, purple-to-magenta gradients and glassmorphism. That's the most common look of
 AI products in 2024–26. It says "AI app", and it could be any AI app. Nothing in it says **cinema**,
 **curation**, or **Latino**, which are the three things this project is.
