@@ -308,9 +308,25 @@ function WhereToWatch({ state }: { state: WatchState }) {
     </a>
   );
 
+  // A title with US offers gets a button, the one action a streaming page leads with
+  // (2026-12-17). It was a small text link under the year.
+  if (state.kind === "link") {
+    return (
+      <a
+        href={state.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-4 inline-flex items-center rounded-full bg-accent px-5 py-2 text-sm font-semibold text-bg shadow-[var(--shadow-md)] transition-colors hover:bg-accent/90"
+      >
+        Where to watch
+        <span aria-hidden="true">&nbsp;↗</span>
+        <span className="sr-only"> (opens TMDB in a new tab)</span>
+      </a>
+    );
+  }
+
   return (
     <p className="mt-2 text-sm">
-      {state.kind === "link" && tmdbLink(state.href, "Where to watch")}
       {state.kind === "elsewhere" && (
         <span className="text-muted">
           Not available in the US right now. {tmdbLink(state.href, "See other countries on TMDB")}

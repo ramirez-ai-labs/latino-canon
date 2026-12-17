@@ -81,6 +81,9 @@ const CHECKS: Check[] = [
       return res.status === 308 && /\/search\?kind=series$/.test(to) ? null : `HTTP ${res.status} to "${to}", expected 308 to /search?kind=series`;
     } },
   { name: "nav", run: expectPage("/", 200, ['href="/search"', 'href="/collections"', 'href="/eval"', 'href="/about"']) },
+  // The streaming home (2026-12-17): a rail per collection, and search in the header
+  // (role="search" is the header's form - the hero's SearchBar has none).
+  { name: "home rails + header search", run: expectPage("/", 200, ['href="/collections/border-stories"', 'href="/collections/breakthrough-firsts"', 'role="search"']) },
   { name: "evals", run: expectPage("/eval", 200, ["Evals", "Search quality over time"]) },
   // The colophon must name this release - the version the deploy was built from.
   { name: "about + edition", run: expectPage("/about", 200, ["About Latino Canon", "Edition", `v${version}`]) },

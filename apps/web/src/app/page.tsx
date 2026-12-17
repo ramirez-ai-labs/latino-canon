@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBar } from "@/components/SearchBar";
-import { CollectionTiles } from "@/components/CollectionTiles";
+import { Billboard } from "@/components/Billboard";
 import { TitleCard } from "@/components/TitleCard";
 import { Rail, RailItem } from "@/components/ui/Rail";
-import { Backdrop } from "@/components/Backdrop";
 import { backdropUrl, getCollection, getTitle, listCollections, listRecentTitles } from "@/lib/api";
 import { MODEL_TAG_DISPLAY_THRESHOLD, primaryCreativeLead, stripCitations } from "@latino-canon/core";
-import type { TitleCard as TitleCardType } from "@latino-canon/core";
+import type { Title, TitleCard as TitleCardType } from "@latino-canon/core";
 
 /** Same 140-char cut as the api's card teaser (db/cards.ts). */
 function teaser(text: string): string {
@@ -62,7 +61,7 @@ const EXAMPLE_QUERIES = [
   "brother and sister flee Guatemala for the United States",
 ];
 
-/** Core Canon is the one rail on the page; the rest of a collection is a click away. */
+/** A rail is a row to browse; the rest of a collection is a click away. */
 const RAIL_LIMIT = 12;
 
 function SectionHeader({ title, description, href, linkLabel }: { title: string; description?: string; href?: string; linkLabel?: string }) {
@@ -93,57 +92,56 @@ function CardRail({ cards }: { cards: TitleCardType[] }) {
   );
 }
 
+/** The collection rails, in order. Core Canon is the shortlist, so it leads. */
+const RAIL_SLUGS = ["core-canon", "border-stories", "latina-directors", "breakthrough-firsts"];
+
+/** How many Core Canon titles to try for a billboard before giving up: each is a getTitle. */
+const BILLBOARD_TRIES = 3;
+
 // Home was seven sections (2026-12-17): hero, a "why we are different" essay, recently
-// added, four collection rails holding ~150 cards, and a closing call to action. Search
-// sat under the essay. It's now search first, one rail, the collections as tiles, and the
-// latest additions. The essay's points live on About, where they already were.
+// added, four collection rails holding ~150 cards, and a closing call to action. #375 cut it
+// to search first, one rail and collection tiles. Then (same day) the streaming layout: a
+// featured-title billboard, the search intro under it, a rail per collection capped at 12
+// (a row to browse, not a wall), and the latest additions. Search is also in the header now.
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
-  // Only the Core Canon rail needs its titles; the other collections render as tiles.
-  const [core, recentTitles] = await Promise.all([
-    collections.some((c) => c.slug === "core-canon") ? getCollection("core-canon").catch(() => null) : Promise.resolve(null),
+  const railSlugs = RAIL_SLUGS.filter((slug) => collections.some((c) => c.slug === slug));
+  const [rails, recentTitles] = await Promise.all([
+    Promise.all(railSlugs.map((slug) => getCollection(slug).catch(() => null))),
     listRecentTitles(5).catch(() => []),
   ]);
+  const railCollections = rails.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
   const recentCards = recentTitles.map(titleToCard);
-  // The hero's backdrop: one Core Canon title a day, the same for everyone that UTC day.
-  // A title with no backdrop (TMDB has none, or not cached yet) leaves the plain hero.
-  const day = Math.floor(Date.now() / 86_400_000);
-  const pick = core && core.items.length > 0 ? core.items[day % core.items.length] : null;
-  const featured = pick ? await getTitle(pick.id).catch(() => null) : null;
-  const backdrop = backdropUrl(featured?.backdropKey);
+  const featured = await pickFeatured(railCollections.find((c) => c.slug === "core-canon")?.items ?? []);
 
   return (
-    <div className="flex flex-col gap-16">
-      <section className="relative isolate px-6 pb-4 pt-16 text-center sm:px-12 sm:pt-24">
-        {backdrop && <Backdrop src={backdrop} className="-top-10 h-[calc(100%+6rem)]" />}
-        <div className="relative mx-auto max-w-3xl">
+    <div className="flex flex-col gap-14">
+      {featured && <Billboard title={featured.title} backdrop={featured.backdrop} />}
+
+      <section className={`px-2 text-center ${featured ? "" : "pt-10 sm:pt-16"}`}>
+        <div className="mx-auto max-w-3xl">
           {/* The project's spirit, not its inclusion rule: some titles qualify by subject,
               star or producer rather than a Latino director (Che, Quinceañera), so the
               credit-verified line below stays the precise claim. */}
-          <p className="mb-6 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
             By us, about us, for us
             <span className="mt-1 block font-normal normal-case tracking-normal italic text-muted" lang="es">
               Por nosotros, sobre nosotros, para nosotros
             </span>
           </p>
-          <h1 className="text-balance text-5xl font-800 leading-tight tracking-tight sm:text-6xl">
-            The Latino film canon,
-            <br />
-            <span className="italic text-accent">searchable.</span>
+          <h1 className="text-balance text-4xl font-800 leading-tight tracking-tight sm:text-5xl">
+            The Latino film canon, <span className="italic text-accent">searchable.</span>
           </h1>
-
-          <p className="mx-auto mt-6 max-w-2xl text-balance text-lg leading-relaxed text-muted">
+          <p className="mx-auto mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted sm:text-lg">
             Latino-directed, Latino-created and Latino-centered film and TV. Describe it the way you
             remember it, in English or Spanish.
           </p>
-
-          <div className="mt-10">
+          <div className="mt-7">
             <Suspense>
               <SearchBar />
             </Suspense>
           </div>
-
-          <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Example searches">
+          <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Example searches">
             {EXAMPLE_QUERIES.map((q) => (
               <li key={q}>
                 <Link
@@ -155,36 +153,19 @@ export default async function HomePage() {
               </li>
             ))}
           </ul>
-
-          {featured && backdrop && (
-            <Link
-              href={`/title/${featured.id}`}
-              className="mt-10 inline-block text-xs font-medium uppercase tracking-[0.12em] text-muted transition-colors hover:text-accent"
-            >
-              From the Core Canon: <span className="normal-case tracking-normal text-text">{featured.title}</span> ({featured.yearStart}) →
-            </Link>
-          )}
         </div>
       </section>
 
-      {core && core.items.length > 0 && (
-        <section>
-          <SectionHeader title={core.title} description={core.description} href={`/collections/${core.slug}`} />
-          <CardRail cards={core.items.slice(0, RAIL_LIMIT)} />
+      {railCollections.map((c) => (
+        <section key={c.slug} id={c.slug}>
+          <SectionHeader title={c.title} description={c.description} href={`/collections/${c.slug}`} />
+          <CardRail cards={c.items.slice(0, RAIL_LIMIT)} />
         </section>
-      )}
-
-      {collections.length > 0 && (
-        // id kept so old /#collections links still land here (the nav now goes to /collections).
-        <section id="collections">
-          <SectionHeader title="Collections" href="/search" linkLabel="Browse the full catalog →" />
-          <CollectionTiles collections={collections} />
-        </section>
-      )}
+      ))}
 
       {recentCards.length > 0 && (
         <section>
-          <SectionHeader title="Recently added" description="The newest titles in the canon." />
+          <SectionHeader title="Recently added" description="The newest titles in the canon." href="/search" linkLabel="Browse the full catalog →" />
           <CardRail cards={recentCards} />
         </section>
       )}
@@ -197,4 +178,21 @@ export default async function HomePage() {
       </p>
     </div>
   );
+}
+
+/**
+ * The billboard's title: one Core Canon title a day, the same for everyone that UTC day,
+ * skipping forward past titles with no backdrop (TMDB has none for 40 of 493) or no
+ * approved note. Null after BILLBOARD_TRIES misses: the page then opens on the search intro.
+ */
+async function pickFeatured(items: TitleCardType[]): Promise<{ title: Title; backdrop: string } | null> {
+  if (items.length === 0) return null;
+  const day = Math.floor(Date.now() / 86_400_000);
+  for (let i = 0; i < Math.min(BILLBOARD_TRIES, items.length); i++) {
+    const pick = items[(day + i) % items.length]!;
+    const title = await getTitle(pick.id).catch(() => null);
+    const backdrop = backdropUrl(title?.backdropKey);
+    if (title && backdrop && title.blurb?.approved) return { title, backdrop };
+  }
+  return null;
 }
