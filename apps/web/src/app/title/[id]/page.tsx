@@ -20,7 +20,7 @@ import {
 import { backdropUrl, ApiError, getSimilarTitles, getTitle, posterUrl, search } from "@/lib/api";
 import { formatCountries } from "@/lib/countries";
 import { sourceLink, type SourceLink } from "@/lib/source-links";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, inclusionTone } from "@/components/ui/Badge";
 import { TitleCard } from "@/components/TitleCard";
 import { Rail, RailItem } from "@/components/ui/Rail";
 
@@ -133,7 +133,7 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
           {title.tags
             .filter((t) => t.kind === "inclusion_type")
             .map((t) => (
-              <Badge key={t.slug} variant="inclusion" title={`${Math.round(t.confidence * 100)}% · ${t.source}`}>
+              <Badge key={t.slug} variant="confetti" className={inclusionTone(t.slug)} title={`${Math.round(t.confidence * 100)}% · ${t.source}`}>
                 {t.slug === "led_by"
                   ? ledByLabel(directorGender)
                   : (INCLUSION_TYPE_LABELS[t.slug as keyof typeof INCLUSION_TYPE_LABELS] ?? t.label)}
