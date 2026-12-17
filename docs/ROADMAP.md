@@ -741,7 +741,7 @@ deferred rather than bundled in:
     (plus a ~60-title remediation re-ingest) burned 11.18k of the account's 10k daily
     neuron cap on `classify`/`blurb` alone, which also broke live search for the rest
     of the day (`GET /search` depends on the same account-wide budget). See the
-    README's "Free-tier budget" section for the full writeup. `post-titles.ts`'s
+    `docs/operations/BUDGET.md` for the full writeup. `post-titles.ts`'s
     `BATCH = 4` rate-limits a single run; nothing tracks the running total *across*
     runs in a day, and the cap is shared with any other Workers AI usage on the same
     Cloudflare account. Worth either a lightweight neuron-spend tracker before a large

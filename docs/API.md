@@ -316,7 +316,7 @@ read-only tools over these endpoints. See [MCP.md](MCP.md).
 - **GitHub:** https://github.com/ramirez-ai-labs/latino-canon
 - **Live Demo:** https://latino-canon-web.ai-builders-studio-latinx.workers.dev
 - **Evaluation:** the site's `/eval` page (retrieval by query type, groundedness history)
-- **Architecture:** See [README.md](../README.md) for system design
+- **Architecture:** See [ARCHITECTURE.md](ARCHITECTURE.md) for system design
 - **Ingest Pipeline:** See [INGEST.md](INGEST.md) for data ingestion
 - **Admin APIs:** See [INGEST_API.md](INGEST_API.md) for backfill + rebuild endpoints
 
