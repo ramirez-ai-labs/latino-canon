@@ -1,5 +1,7 @@
 # Post-Week 3 Major Features
 
+> **Archived 2026-12-17.** Superseded: see [docs/README.md](../README.md) for current docs.
+
 All features listed below have been implemented, tested, and deployed to production (v1.0.0 through v1.8.0).
 
 ## Feature Inventory

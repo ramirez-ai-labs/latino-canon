@@ -511,7 +511,7 @@ from D1.
 ## Rate Limiting
 
 No explicit rate limits, but respect Workers AI neuron budget (10,000/day account-wide).
-See [README.md](../README.md#the-workers-ai-neuron-budget-is-account-wide-and-ingestion-can-blow-it)
+See [operations/BUDGET.md](operations/BUDGET.md#the-workers-ai-neuron-budget-is-account-wide-and-ingestion-can-blow-it)
 for budget guidance and incident runbook.
 
 ---
@@ -520,4 +520,4 @@ for budget guidance and incident runbook.
 
 - [INGEST.md](INGEST.md) — User-facing ingestion workflows
 - [docs/operations/monitoring.md](operations/monitoring.md) — Incident response & neuron budget tracking
-- [README.md](../README.md) — Architecture & free-tier constraints
+- [ARCHITECTURE.md](ARCHITECTURE.md) — architecture; [operations/BUDGET.md](operations/BUDGET.md) — free-tier constraints

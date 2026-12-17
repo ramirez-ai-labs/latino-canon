@@ -20,7 +20,8 @@ Four Cloudflare Workers plus shared packages, all on the **free tier**:
   and the LLM client.
 - `packages/eval`: retrieval metrics, groundedness judge, golden query set.
 
-The README is the architecture reference. `docs/ROADMAP.md` is the prioritized backlog;
+`docs/ARCHITECTURE.md` is the architecture reference (the README is now a short front door with a
+reader-by-reader index in `docs/README.md`). `docs/ROADMAP.md` is the prioritized backlog;
 read the relevant section before starting feature work.
 
 ## Why It Exists
@@ -213,7 +214,7 @@ page's blurb-gate chart.
 
 Route it through `LlmClient` (`apps/api/src/llm/`), which goes through AI Gateway. Put a
 cache and a rate limit in front of it, and add its measured cost to the budget table in
-README and `monitoring.md`.
+`docs/operations/BUDGET.md` and `monitoring.md`.
 
 ## Known Limitations
 
@@ -332,7 +333,10 @@ pnpm --filter @latino-canon/mcp test          # tools via the SDK's own Client, 
 
 ## Related Reading
 
-- `README.md`: architecture, free-tier budget, eval results
+- `docs/README.md`: every doc, grouped by reader
+- `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`: architecture; setup, CI and deploys
+- `docs/operations/BUDGET.md`, `docs/EVALS.md`: free-tier budget; dated eval results
+- `docs/PORTFOLIO.md`: what the project demonstrates, for hiring managers
 - `docs/ROADMAP.md`: backlog and design philosophy (Spotify retrieval + Netflix curation)
 - `docs/operations/monitoring.md`: incident runbook, neuron-budget checks
 - `apps/ingest/src/seed/CRITERIA.md`: inclusion policy
