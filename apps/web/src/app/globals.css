@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Cartelera - the festival-program identity (docs/design/IDENTITY_DIRECTIONS.md).
- * Light (paper, ink, cinnabar) is the default; dark (Filmoteca: warm charcoal, amber) is
- * opt-in via the header toggle, which sets data-theme="dark" on <html>. Components use the
+ * Cartelera's type and editorial notes, on Filmoteca's dark palette by default
+ * (docs/design/IDENTITY_DIRECTIONS.md, revised 2026-12-17: visitors compare the site to
+ * streaming services, which are dark). Paper (light) is opt-in via the header toggle,
+ * which sets data-theme="light" on <html>. Components use the
  * same token names in both themes - `@theme inline` makes each utility read the runtime
  * variable, so switching the attribute re-themes everything without a rebuild.
  *
@@ -12,21 +13,6 @@
  * dataviz palette validator on each theme's surface.
  */
 :root {
-  --bg: #f4efe6;
-  --surface: #ece5d8;
-  --surface-raised: #e3dac9;
-  --border: #d4c9b6;
-  --ink-rule: #1b1712;
-  --text: #1b1712;
-  --muted: #655c50;
-  --accent: #b3301b;
-  --data: #1a6fb0;
-  --gold: #8a5a00;
-  --on-accent: #fbf8f2;
-  color-scheme: light;
-}
-
-:root[data-theme="dark"] {
   --bg: #121110;
   --surface: #1c1a17;
   --surface-raised: #26231f;
@@ -39,6 +25,21 @@
   --gold: #d9b36a;
   --on-accent: #121110;
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f4efe6;
+  --surface: #ece5d8;
+  --surface-raised: #e3dac9;
+  --border: #d4c9b6;
+  --ink-rule: #1b1712;
+  --text: #1b1712;
+  --muted: #655c50;
+  --accent: #b3301b;
+  --data: #1a6fb0;
+  --gold: #8a5a00;
+  --on-accent: #fbf8f2;
+  color-scheme: light;
 }
 
 @theme inline {
