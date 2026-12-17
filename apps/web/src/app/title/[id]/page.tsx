@@ -84,6 +84,9 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
   // when the call fails, so the rail never disappears for a reason the reader can't see.
   const similar = await getSimilarTitles(title.id).catch(() => ({ results: [] }));
   const primaryTheme = title.tags.find((t) => t.kind === "theme")?.slug as Theme | undefined;
+  // Found 2026-12-17: Gentefied's page said "the companies made the film" (see #371 for the
+  // same mistake in 32 blurbs).
+  const workNoun = title.kind;
   const related =
     similar.results.length > 0
       ? similar.results
@@ -177,8 +180,8 @@ export default async function TitlePage({ params }: { params: Promise<{ id: stri
                 )}
                 <p className="text-sm text-muted">
                   {countries.coProducers
-                    ? `The countries whose companies made or helped pay for the film, from TMDB. A co-producer shares the funding; ${countries.coProducers} backing it doesn't change whose story or film it is.`
-                    : "The countries whose companies made the film, from TMDB."}
+                    ? `The countries whose companies made or helped pay for the ${workNoun}, from TMDB. A co-producer shares the funding; ${countries.coProducers} backing it doesn't change whose story or ${workNoun} it is.`
+                    : `The countries whose companies made the ${workNoun}, from TMDB.`}
                 </p>
               </>
             )}
