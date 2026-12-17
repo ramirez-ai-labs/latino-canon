@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchBar } from "@/components/SearchBar";
 import { Billboard } from "@/components/Billboard";
-import { TitleCard } from "@/components/TitleCard";
+import { NumberedCard, RowCard } from "@/components/RowCard";
+import { ChevronRight } from "lucide-react";
 import { Rail, RailItem } from "@/components/ui/Rail";
 import { backdropUrl, getCollection, getTitle, listCollections, listRecentTitles } from "@/lib/api";
 import { MODEL_TAG_DISPLAY_THRESHOLD, primaryCreativeLead, stripCitations } from "@latino-canon/core";
@@ -37,6 +38,7 @@ function titleToCard(title: any): TitleCardType {
       .filter((c: any) => c.role === "cast")
       .sort((a: any, b: any) => (a.order ?? 999) - (b.order ?? 999))[0]?.person.gender ?? null,
     posterKey: title.posterKey,
+    backdropKey: title.backdropKey,
     blurbTeaser: title.blurb?.text ? teaser(stripCitations(title.blurb.text)) : null,
     inclusionTypes: inclusionTypesWithConfidence.map((t: any) => t.slug),
     inclusionTypesWithConfidence,
@@ -61,48 +63,58 @@ const EXAMPLE_QUERIES = [
   "brother and sister flee Guatemala for the United States",
 ];
 
-/** A rail is a row to browse; the rest of a collection is a click away. */
+/** A row is a run to browse; the rest of a collection is a click away. */
 const RAIL_LIMIT = 12;
 
-function SectionHeader({ title, description, href, linkLabel }: { title: string; description?: string; href?: string; linkLabel?: string }) {
-  return (
-    <div className="mb-6 flex items-end justify-between gap-4">
-      <div>
-        <h2 className="text-3xl font-bold text-text">{title}</h2>
-        {description && <p className="mt-2 text-sm text-muted">{description}</p>}
-      </div>
-      {href && (
-        <Link href={href} className="shrink-0 text-sm font-medium text-muted transition-colors hover:text-accent">
-          {linkLabel ?? "See all →"}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function CardRail({ cards }: { cards: TitleCardType[] }) {
-  return (
-    <Rail>
-      {cards.map((t, i) => (
-        <RailItem key={t.id} className="w-[38vw] sm:w-[180px]" style={{ animation: `slide-in-up 0.6s ease-out ${i * 50}ms both` }}>
-          <TitleCard title={t} />
-        </RailItem>
-      ))}
-    </Rail>
-  );
-}
-
-/** The collection rails, in order. Core Canon is the shortlist, so it leads. */
+/** The collection rows, in order. Core Canon is the shortlist, so it leads, numbered. */
 const RAIL_SLUGS = ["core-canon", "border-stories", "latina-directors", "breakthrough-firsts"];
 
 /** How many Core Canon titles to try for a billboard before giving up: each is a getTitle. */
 const BILLBOARD_TRIES = 3;
 
-// Home was seven sections (2026-12-17): hero, a "why we are different" essay, recently
-// added, four collection rails holding ~150 cards, and a closing call to action. #375 cut it
-// to search first, one rail and collection tiles. Then (same day) the streaming layout: a
-// featured-title billboard, the search intro under it, a rail per collection capped at 12
-// (a row to browse, not a wall), and the latest additions. Search is also in the header now.
+/** Netflix's row title: small and bold, with "Explore all" sliding in on hover. */
+function RowHeader({ title, href }: { title: string; href?: string }) {
+  return (
+    <h2 className="group/row px-[4vw] text-lg font-bold text-text sm:text-xl">
+      {href ? (
+        <Link href={href} className="inline-flex items-baseline gap-2">
+          {title}
+          <span className="inline-flex max-w-0 items-center overflow-hidden whitespace-nowrap text-sm font-semibold text-accent opacity-0 transition-all duration-500 group-hover/row:max-w-40 group-hover/row:opacity-100">
+            Explore all
+          </span>
+          <ChevronRight className="size-4 self-center text-accent" aria-hidden />
+        </Link>
+      ) : (
+        title
+      )}
+    </h2>
+  );
+}
+
+/** Six landscape tiles across on a wide screen, down to two and a bit on a phone. */
+const ROW_ITEM = "w-[44vw] sm:w-[calc((92vw-1rem)/3)] md:w-[calc((92vw-1.5rem)/4)] lg:w-[calc((92vw-2rem)/5)] xl:w-[calc((92vw-2.5rem)/6)]";
+
+function Row({ title, href, cards }: { title: string; href?: string; cards: TitleCardType[] }) {
+  return (
+    <section>
+      <RowHeader title={title} href={href} />
+      <Rail bleed>
+        {cards.map((t) => (
+          <RailItem key={t.id} className={ROW_ITEM}>
+            <RowCard title={t} />
+          </RailItem>
+        ))}
+      </Rail>
+    </section>
+  );
+}
+
+// Home, 2026-12-17, in three passes. It was seven sections: hero, an essay, four collection
+// rails of ~150 cards and a call to action. #375 cut it to search, one rail and tiles; #380
+// added a billboard and a rail per collection. Then, asked to look like Netflix: the page is
+// full-bleed, the billboard runs under a transparent header, the first row overlaps it, the
+// Core Canon is a numbered row (Netflix's Top 10 shape), and the other rows are landscape
+// tiles on the backdrops. Search sits after the first row and in the header.
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
   const railSlugs = RAIL_SLUGS.filter((slug) => collections.some((c) => c.slug === slug));
@@ -111,71 +123,81 @@ export default async function HomePage() {
     listRecentTitles(5).catch(() => []),
   ]);
   const railCollections = rails.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
+  const core = railCollections.find((c) => c.slug === "core-canon");
+  const others = railCollections.filter((c) => c.slug !== "core-canon");
   const recentCards = recentTitles.map(titleToCard);
-  const featured = await pickFeatured(railCollections.find((c) => c.slug === "core-canon")?.items ?? []);
+  const featured = await pickFeatured(core?.items ?? []);
 
   return (
-    <div className="flex flex-col gap-14">
+    // Full-bleed, like a streaming home: out of main's max-width, rows on 4vw gutters.
+    <div className="-mb-10 ml-[calc(50%-50vw)] w-screen">
       {featured && <Billboard title={featured.title} backdrop={featured.backdrop} />}
 
-      <section className={`px-2 text-center ${featured ? "" : "pt-10 sm:pt-16"}`}>
-        <div className="mx-auto max-w-3xl">
-          {/* The project's spirit, not its inclusion rule: some titles qualify by subject,
-              star or producer rather than a Latino director (Che, Quinceañera), so the
-              credit-verified line below stays the precise claim. */}
-          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-accent">
-            By us, about us, for us
-            <span className="mt-1 block font-normal normal-case tracking-normal italic text-muted" lang="es">
-              Por nosotros, sobre nosotros, para nosotros
-            </span>
-          </p>
-          <h1 className="text-balance text-4xl font-800 leading-tight tracking-tight sm:text-5xl">
-            The Latino film canon, <span className="italic text-accent">searchable.</span>
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-balance text-base leading-relaxed text-muted sm:text-lg">
-            Latino-directed, Latino-created and Latino-centered film and TV. Describe it the way you
-            remember it, in English or Spanish.
-          </p>
-          <div className="mt-7">
-            <Suspense>
-              <SearchBar />
-            </Suspense>
+      <div className={`relative z-10 flex flex-col gap-8 pb-10 sm:gap-10 ${featured ? "sm:-mt-[7vw]" : "pt-4"}`}>
+        {core && (
+          <section>
+            <RowHeader title="The Core Canon: 10 to start with" href={`/collections/${core.slug}`} />
+            <Rail bleed>
+              {core.items.slice(0, 10).map((t, i) => (
+                <RailItem key={t.id} className="w-[46vw] sm:w-[calc((92vw-1.5rem)/4)] lg:w-[calc((92vw-2rem)/5)] xl:w-[calc((92vw-2.5rem)/6)]">
+                  <NumberedCard title={t} n={i + 1} />
+                </RailItem>
+              ))}
+            </Rail>
+          </section>
+        )}
+
+        <section className="mx-[4vw] rounded-xl border border-border bg-surface/60 px-6 py-8 text-center sm:py-10">
+          <div className="mx-auto max-w-3xl">
+            {/* The project's spirit, not its inclusion rule: some titles qualify by subject,
+                star or producer rather than a Latino director (Che, Quinceañera), so the
+                credit-verified line below stays the precise claim. */}
+            <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
+              By us, about us, for us
+              <span className="mt-1 block font-normal normal-case tracking-normal italic text-muted" lang="es">
+                Por nosotros, sobre nosotros, para nosotros
+              </span>
+            </p>
+            <h1 className="text-balance font-display text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+              The Latino film canon, <span className="italic text-accent">searchable.</span>
+            </h1>
+            <p className="mx-auto mt-3 max-w-2xl text-balance text-sm leading-relaxed text-muted sm:text-base">
+              Latino-directed, Latino-created and Latino-centered film and TV. Describe it the way you
+              remember it, in English or Spanish.
+            </p>
+            <div className="mt-6">
+              <Suspense>
+                <SearchBar />
+              </Suspense>
+            </div>
+            <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Example searches">
+              {EXAMPLE_QUERIES.map((q) => (
+                <li key={q}>
+                  <Link
+                    href={`/search?q=${encodeURIComponent(q)}`}
+                    className="inline-block rounded-full border border-border px-3 py-1 text-sm text-muted transition-colors hover:border-accent/60 hover:text-accent"
+                  >
+                    {q}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ul className="mt-4 flex flex-wrap justify-center gap-2" aria-label="Example searches">
-            {EXAMPLE_QUERIES.map((q) => (
-              <li key={q}>
-                <Link
-                  href={`/search?q=${encodeURIComponent(q)}`}
-                  className="inline-block rounded-full border border-border px-3 py-1 text-sm text-muted transition-colors hover:border-accent/60 hover:text-accent"
-                >
-                  {q}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {railCollections.map((c) => (
-        <section key={c.slug} id={c.slug}>
-          <SectionHeader title={c.title} description={c.description} href={`/collections/${c.slug}`} />
-          <CardRail cards={c.items.slice(0, RAIL_LIMIT)} />
         </section>
-      ))}
 
-      {recentCards.length > 0 && (
-        <section>
-          <SectionHeader title="Recently added" description="The newest titles in the canon." href="/search" linkLabel="Browse the full catalog →" />
-          <CardRail cards={recentCards} />
-        </section>
-      )}
+        {others.map((c) => (
+          <Row key={c.slug} title={c.title} href={`/collections/${c.slug}`} cards={c.items.slice(0, RAIL_LIMIT)} />
+        ))}
 
-      <p className="pb-8 text-center text-sm text-muted">
-        How titles qualify, and how the AI here is checked:{" "}
-        <Link href="/about" className="text-accent underline-offset-2 hover:underline">About</Link>
-        {" · "}
-        <Link href="/eval" className="text-accent underline-offset-2 hover:underline">Evals</Link>
-      </p>
+        {recentCards.length > 0 && <Row title="Recently added" href="/search" cards={recentCards} />}
+
+        <p className="px-[4vw] pt-4 text-center text-sm text-muted">
+          How titles qualify, and how the AI here is checked:{" "}
+          <Link href="/about" className="text-accent underline-offset-2 hover:underline">About</Link>
+          {" · "}
+          <Link href="/eval" className="text-accent underline-offset-2 hover:underline">Evals</Link>
+        </p>
+      </div>
     </div>
   );
 }

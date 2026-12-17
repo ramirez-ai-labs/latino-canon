@@ -24,9 +24,11 @@ export function Backdrop({
     <div aria-hidden className={`pointer-events-none absolute left-1/2 -z-10 w-screen -translate-x-1/2 overflow-hidden ${className ?? ""}`}>
       {variant === "billboard" ? (
         <>
-          <Image src={src} alt="" fill priority sizes="100vw" className="object-cover object-[center_20%] opacity-90" />
-          <div className="absolute inset-0 bg-linear-to-r from-bg via-bg/60 to-transparent sm:via-bg/40" />
-          <div className="absolute inset-0 bg-linear-to-b from-bg/40 via-transparent to-bg" />
+          <Image src={src} alt="" fill priority sizes="100vw" className="object-cover object-[center_20%]" />
+          {/* Netflix's vignette: dark on the left under the text, clear art on the right,
+              then a fade into the page where the first row overlaps. */}
+          <div className="absolute inset-0 bg-linear-to-r from-bg/95 via-bg/45 to-transparent to-70%" />
+          <div className="absolute inset-0 bg-linear-to-b from-transparent from-55% to-bg" />
         </>
       ) : (
         <>

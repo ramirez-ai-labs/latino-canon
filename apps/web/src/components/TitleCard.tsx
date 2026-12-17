@@ -10,12 +10,25 @@ import {
 import { posterUrl } from "@/lib/api";
 
 /** Small labels set on the poster itself, legible on any artwork in either theme. */
-function PosterTag({ children, title }: { children: React.ReactNode; title?: string }) {
+export function PosterTag({ children, title }: { children: React.ReactNode; title?: string }) {
   return (
     <span title={title} className="rounded-md bg-black/75 px-1.5 py-0.5 text-[0.68rem] font-semibold text-white backdrop-blur-sm">
       {children}
     </span>
   );
+}
+
+/** What every card shows besides its art: years, a byline and why the title is in the canon.
+ *  A contextual entry (Griselda) shows its label instead, and no card may hide it. */
+export function cardFacts(title: TitleCardData): { years: string; reasons: string[]; byline: string | null } {
+  const years = title.yearEnd && title.yearEnd !== title.yearStart ? `${title.yearStart}–${title.yearEnd}` : `${title.yearStart}`;
+  const reasons = title.representationHandling
+    ? [REPRESENTATION_HANDLING_LABELS[title.representationHandling]]
+    : title.inclusionTypesWithConfidence
+        .slice(0, 2)
+        .map((t) => (t.slug === "led_by" ? ledByLabel(title.directorGender) : INCLUSION_TYPE_LABELS[t.slug as keyof typeof INCLUSION_TYPE_LABELS]));
+  const byline = title.director ?? (title.kind === "film" ? null : title.kind === "series" ? "Series" : "Special");
+  return { years, reasons, byline };
 }
 
 /**
@@ -27,13 +40,7 @@ function PosterTag({ children, title }: { children: React.ReactNode; title?: str
  * because that label must never be hidden.
  */
 export function TitleCard({ title, className }: { title: TitleCardData; className?: string }) {
-  const years = title.yearEnd && title.yearEnd !== title.yearStart ? `${title.yearStart}–${title.yearEnd}` : `${title.yearStart}`;
-  const reasons = title.representationHandling
-    ? [REPRESENTATION_HANDLING_LABELS[title.representationHandling]]
-    : title.inclusionTypesWithConfidence
-        .slice(0, 2)
-        .map((t) => (t.slug === "led_by" ? ledByLabel(title.directorGender) : INCLUSION_TYPE_LABELS[t.slug as keyof typeof INCLUSION_TYPE_LABELS]));
-  const byline = title.director ?? (title.kind === "film" ? null : title.kind === "series" ? "Series" : "Special");
+  const { years, reasons, byline } = cardFacts(title);
 
   return (
     <Link href={`/title/${title.id}`} className={`group block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent ${className ?? ""}`}>

@@ -20,6 +20,7 @@ interface CardRow {
   year_start: number;
   year_end: number | null;
   poster_key: string | null;
+  backdrop_key: string | null;
   popularity: number;
   runtime: number | null;
   oscar_win: string | null;
@@ -46,7 +47,7 @@ export async function hydrateCards(env: Env, hits: RankedHit[]): Promise<TitleCa
 
   const sql = `
     SELECT
-      t.id, t.kind, t.title, t.year_start, t.year_end, t.poster_key, t.popularity, t.runtime, t.oscar_win,
+      t.id, t.kind, t.title, t.year_start, t.year_end, t.poster_key, t.backdrop_key, t.popularity, t.runtime, t.oscar_win,
       t.representation_handling, t.genres, t.content_advisory,
       -- led_by's own definition is "a Latino director OR SHOWRUNNER held primary
       -- creative control" - a series credited only with creators, never a formal
@@ -98,6 +99,8 @@ export async function hydrateCards(env: Env, hits: RankedHit[]): Promise<TitleCa
         leadActor: r.lead_actor,
         leadActorGender: r.lead_actor_gender,
         posterKey: r.poster_key,
+        // '' means TMDB has no backdrop (migration 0038) - the same as unchecked to a card.
+        backdropKey: r.backdrop_key || null,
         blurbTeaser: r.blurb ? truncate(stripCitations(r.blurb), 140) : null,
         inclusionTypes: inclusionTagsWithConf.map((t) => t.slug) as InclusionType[],
         inclusionTypesWithConfidence: inclusionTagsWithConf,

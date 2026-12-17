@@ -326,6 +326,7 @@ export const OPENAPI_SPEC = {
           director: { type: "string", nullable: true },
           leadActor: { type: "string", nullable: true },
           posterKey: { type: "string", nullable: true },
+          backdropKey: { type: "string", nullable: true, description: "R2 key of the TMDB backdrop; served at /backdrops/{file}" },
           blurbTeaser: { type: "string", nullable: true },
           inclusionTypes: { type: "array", items: { type: "string" } },
           themes: { type: "array", items: { type: "string" } },

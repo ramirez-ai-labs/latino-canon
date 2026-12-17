@@ -137,3 +137,9 @@ unfinished rather than editorial.
 the canon" and "Where to watch"), search in the header, a rail per collection capped at 12, rail
 arrows for a mouse, and "Where to watch" as the title page's primary button. The billboard's text
 is the approved blurb, so even the marketing slot says why a title belongs, with nothing invented.
+(5) Netflix's layout, asked for by name (2026-12-17): a full-bleed home with the billboard under a
+transparent header (solid on scroll), links beside the logo and an expanding search icon, a
+numbered Core Canon row in the Top 10 shape (curated order, not a ranking), landscape tiles on the
+backdrops that grow on hover, full-height row arrows with page indicators, and "Explore all" on row
+titles. Netflix's layout and behavior only: the brand stays Latino Canon's own (name, Fraunces,
+amber), and the billboard's text is still the title's sourced note.
