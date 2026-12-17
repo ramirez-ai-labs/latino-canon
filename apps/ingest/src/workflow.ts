@@ -182,7 +182,7 @@ export class IngestWorkflow extends WorkflowEntrypoint<Env, IngestParams> {
         const judged = verdict;
         // The judge checks support, not presentation: a fully sourced blurb can still show
         // raw source ids to readers (see blurbTextProblems).
-        const textProblems = blurbTextProblems(blurb.result.text);
+        const textProblems = blurbTextProblems(blurb.result.text, title);
         const pass = passesBlurbGate(judged) && textProblems.length === 0;
         await step.do("record blurb verdict", () =>
           recordBlurbVerdict(this.env, title.id, blurb.result.text, {

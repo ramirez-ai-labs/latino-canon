@@ -1,4 +1,4 @@
-import { GROUNDEDNESS_JUDGE_VERSION, blurbTextProblems, passesBlurbGate, stripCitations, type PersonGender } from "@latino-canon/core";
+import { GROUNDEDNESS_JUDGE_VERSION, blurbTextProblems, passesBlurbGate, stripCitations, type PersonGender, type TitleKind } from "@latino-canon/core";
 import type { Env } from "./bindings.js";
 import { blurbForIngest, judgeBlurb, type BlurbTitle } from "./ai.js";
 import { recordBlurbVerdict, writeBlurb } from "./persist.js";
@@ -61,9 +61,9 @@ export function pickCandidates(rows: BlurbRow[], now: Date, limit: number): (Blu
 }
 
 async function loadBlurbTitle(env: Env, id: string): Promise<BlurbTitle | null> {
-  const t = await env.DB.prepare("SELECT id, title, year_start, synopsis, imdb_id FROM titles WHERE id = ?")
+  const t = await env.DB.prepare("SELECT id, title, year_start, kind, synopsis, imdb_id FROM titles WHERE id = ?")
     .bind(id)
-    .first<{ id: string; title: string; year_start: number; synopsis: string | null; imdb_id: string | null }>();
+    .first<{ id: string; title: string; year_start: number; kind: TitleKind; synopsis: string | null; imdb_id: string | null }>();
   if (!t) return null;
   const { results } = await env.DB.prepare(
     `SELECT p.id, p.tmdb_id, p.name, p.known_for_department, p.gender, c.role, c.character, c.ord
@@ -75,6 +75,7 @@ async function loadBlurbTitle(env: Env, id: string): Promise<BlurbTitle | null> 
     id: t.id,
     title: t.title,
     yearStart: t.year_start,
+    kind: t.kind,
     synopsis: t.synopsis,
     imdbId: t.imdb_id,
     credits: results.map((r) => ({
@@ -116,7 +117,7 @@ export async function regenerateBlurbs(env: Env, opts: { limit: number; dryRun: 
       const awards = (await fetchOmdbRatings(env, title.imdbId).catch(() => null))?.awards ?? null;
       const blurb = await blurbForIngest(env, title, awards);
       const verdict = await judgeBlurb(env, blurb).catch(() => null);
-      const problems = blurbTextProblems(blurb.result.text);
+      const problems = blurbTextProblems(blurb.result.text, title);
       const pass = verdict !== null && passesBlurbGate(verdict) && problems.length === 0;
 
       if (pass) {
