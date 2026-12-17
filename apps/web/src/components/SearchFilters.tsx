@@ -172,7 +172,7 @@ export function SearchFilters({ countries, released }: { countries: FacetOption[
         ))}
       </select>
 
-      {/* "Country" read as setting or heritage to testers: a US film about a Mexican-American
+      {/* "Country" is easy to read as setting or heritage: a US film about a Mexican-American
           family isn't under Mexico. The placeholder, tooltip and the note below the row say
           it's the production country (TMDB), co-productions included. */}
       <select
