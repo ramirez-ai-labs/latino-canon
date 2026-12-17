@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -44,6 +45,9 @@ function withSelected(options: FacetOption[], selected: string | null, labelSuff
   if (!selected || options.some((o) => o.value === selected)) return options;
   return [{ value: selected, label: `${selected}${labelSuffix}`, count: 0 }, ...options];
 }
+
+const COUNTRY_HINT =
+  "Where the title was produced, not where it's set or where its makers are from. Co-productions appear under each of their countries.";
 
 const selectClass =
   "glass-light rounded-full px-3.5 py-1.5 text-[0.85rem] text-text transition-all duration-200 hover:border-muted focus:outline-none focus:ring-2 focus:ring-accent/60 focus:shadow-[var(--shadow-glow)]";
@@ -168,13 +172,17 @@ export function SearchFilters({ countries, released }: { countries: FacetOption[
         ))}
       </select>
 
+      {/* "Country" read as setting or heritage to testers: a US film about a Mexican-American
+          family isn't under Mexico. The placeholder, tooltip and the note below the row say
+          it's the production country (TMDB), co-productions included. */}
       <select
-        aria-label="Country"
+        aria-label="Production country"
+        title={COUNTRY_HINT}
         value={params.get("country") ?? ""}
         onChange={(e) => setParam("country", e.target.value)}
         className={cn(selectClass, params.get("country") && glowClass)}
       >
-        <option value="">Any country</option>
+        <option value="">Any production country</option>
         {countryList.map((c) => (
           <option key={c.value} value={c.value}>
             {c.label}
@@ -209,6 +217,16 @@ export function SearchFilters({ countries, released }: { countries: FacetOption[
           </option>
         ))}
       </select>
+
+      {/* Shown only once a country narrows the results - that's when "why isn't X here?" comes up. */}
+      {params.get("country") && (
+        <p className="basis-full text-sm text-muted">
+          {COUNTRY_HINT}{" "}
+          <Link href="/how-ai-works#filters" className="text-accent underline-offset-2 hover:underline">
+            How filters work
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

@@ -195,6 +195,51 @@ export default async function HowAiWorksPage() {
         ))}
       </div>
 
+      {/* id="filters": the search page's country note links here. Kept in step with
+          apps/api/src/search/filters.ts (filterToSql), packages/core facets.ts (CANON_COUNTRIES)
+          and runSearch (inferred filters re-rank, explicit ones exclude). */}
+      <section id="filters" className="scroll-mt-24 space-y-4">
+        <h2 className="text-xl font-semibold">How the filters work</h2>
+        <div className="space-y-2">
+          <h3 className="font-semibold">Typed filters reorder. Chosen filters remove.</h3>
+          <p className="text-[0.95rem] leading-relaxed text-text/90">
+            If you type &ldquo;horror from Argentina&rdquo;, the AI guesses you want Argentine horror and moves those
+            titles up - but it hides nothing, because a wrong guess would hide the film you meant. Only a filter you
+            pick from a menu removes titles. The AI suggests; you decide.
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h3 className="font-semibold">Country means where it was produced</h3>
+          <p className="text-[0.95rem] leading-relaxed text-text/90">
+            The country filter uses the production countries listed by{" "}
+            <a href="https://www.themoviedb.org/" className={linkClass} target="_blank" rel="noopener noreferrer">
+              The Movie Database (TMDB)
+            </a>
+            , not where the story is set or where the filmmakers are from. So:
+          </p>
+          <ul className="list-disc space-y-1.5 pl-5 text-[0.95rem] leading-relaxed text-text/90">
+            <li>A US-made film about a Mexican-American family is under United States, not Mexico.</li>
+            <li>A Mexican director&apos;s Hollywood film is under United States too.</li>
+            <li>
+              A co-production appears under each of its countries: a Mexican-Argentine film shows up under both.
+            </li>
+            <li>
+              The menu lists only the countries this canon is about: the United States, Spain and Latin America. A
+              film co-financed from France is still under Mexico, and its title page names every country, separating
+              where it was produced from who co-produced it.
+            </li>
+          </ul>
+        </div>
+        <div className="space-y-2">
+          <h3 className="font-semibold">The other filters</h3>
+          <p className="text-[0.95rem] leading-relaxed text-text/90">
+            <strong>Released</strong> is the year it came out (for a series, its first season).{" "}
+            <strong>Inclusion type</strong> is how a title is Latino-led - the tags from job 2 above.{" "}
+            <strong>Theme</strong> is what a title is about. Choosing several filters keeps titles that match all of them.
+          </p>
+        </div>
+      </section>
+
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Why show all this</h2>
         <p className="text-[0.95rem] leading-relaxed text-text/90">
