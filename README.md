@@ -4,16 +4,19 @@
 [![Security audit](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/security-audit.yml/badge.svg)](https://github.com/ramirez-ai-labs/latino-canon/actions/workflows/security-audit.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**337 Latino-led films and series, searchable by title, person or half-remembered plot in English
+**493 Latino-led films, series and specials, searchable by title, person or half-remembered plot in English
 or Spanish: 0.83 recall@5 on a 97-query golden set, at $0 a month on Cloudflare's free tier.**
 
 A Spotify-like search experience for Latino-led films and series: curate, index, and
 surface Latino-focused cinema and TV with rich context and fast, intuitive search.
 
-This repo is an **AI-engineering reference project**: every AI component runs on
-Cloudflare's free tier, is observable, and is evaluated. The stack is deliberately
-"standard 2026 edge-AI" so it reads as a portfolio piece for AI platform / forward-deployed
-roles.
+AI learns from the data we give it: if our stories are missing from the data, they are
+missing from the answers. Latino Canon is a community project, tied to the [AI Builders: LatinX Edition](https://rss.com/podcasts/ai-builders-latinx-edition/)
+podcast and Latino AI Summit talks. It decides on purpose what counts as Latino-led
+([CRITERIA.md](apps/ingest/src/seed/CRITERIA.md)) and shows the reason behind every tag.
+
+It is also an **AI-engineering reference project**: every AI component runs on
+Cloudflare's free tier, is observable, and is evaluated.
 
 ---
 
@@ -83,7 +86,7 @@ or PR that shows it, with the number it moved.
 | **Evaluate before merge** | Ranking changes measured on a non-live Worker version (`wrangler versions upload`) against the live baseline [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | Regressions found before users see them |
 | **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.7.0 |
 | **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from eight real incidents ([monitoring.md](docs/operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
-| **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 337 titles live |
+| **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 493 titles live (2026-12-17) |
 | **Supply chain** | A weekly `pnpm audit` in CI with targeted overrides ([security-audit.yml](.github/workflows/security-audit.yml)) | All 49 open Dependabot alerts (7 critical) closed by one coordinated vitest/vite/pool-workers upgrade ([#310](https://github.com/ramirez-ai-labs/latino-canon/pull/310)); a new advisory fails the next PR |
 
 ---
@@ -495,7 +498,7 @@ for a summary of all shipped features.
 
 The ingest resolve → fetch → normalize → persist → classify → embed → blurb path
 is implemented and has been run end-to-end against live TMDB/OMDb and a deployed
-Workflow. 337 titles are live in production D1/Vectorize (ingested, classified,
+Workflow. 493 titles are live in production D1/Vectorize (2026-12-17) (ingested, classified,
 embedded, blurbed), not just covered by fixture tests. The Latin American cinema backlog
 drained on 2026-09-29; new seed entries go live at up to 15 a day, and `GET /queue` shows
 anything held.
