@@ -75,6 +75,131 @@ export interface TitleFacets {
   tags: string[];
 }
 
+/**
+ * Words that support each inferred filter value, EN + ES, matched accent-stripped and
+ * lowercased. A filter the query's own words don't support is a guess about the answer,
+ * not part of the ask, so it shouldn't boost anything.
+ *
+ * Found live 2026-12-17 on the conversational golden queries (#389): "the maid for a
+ * family in mexico city in the 70s" got kind=series, decade=1970, genre=Drama and buried
+ * Roma (a 2018 film); "a boy who wants to be a musician but his family bans music" got
+ * genre=Drama, theme=family, inclusionType=about_community and lifted Selena and Filly
+ * Brown over Coco (Animation); "road trip with gael garcia bernal" got
+ * inclusionType=led_by and genre=Comedy. Each matched guess is worth ~8 ranks.
+ *
+ * Nationality words are deliberately not evidence for `country` (only country names
+ * are): see rulesRewrite - "Mexican family" describes the characters of a US-produced
+ * title more often than not.
+ */
+const FILTER_EVIDENCE: { [K in keyof SearchFilters]-?: Partial<Record<string, RegExp>> } = {
+  kind: {
+    film: /\b(films?|movies?|peliculas?|pelis?|cine|feature)\b/,
+    series: /\b(series|serie|shows?|tv|telenovelas?|sitcoms?|miniseries|docuseries|seasons?|temporadas?|episodes?|episodios?|network)\b/,
+    special: /\b(specials?|especial(es)?|stand ?up)\b/,
+  },
+  // Handled by decadeEvidence (a decade can be the setting, not the release).
+  decade: {},
+  yearFrom: {},
+  yearTo: {},
+  country: {
+    MX: /\bmexico\b/, CU: /\bcuba\b/, PR: /\bpuerto rico\b/, DO: /\b(dominican republic|republica dominicana)\b/,
+    CO: /\bcolombia\b/, AR: /\bargentina\b/, BR: /\b(brazil|brasil)\b/, CL: /\bchile\b/, PE: /\bperu\b/,
+    VE: /\bvenezuela\b/, GT: /\bguatemala\b/, SV: /\bel salvador\b/, HN: /\bhonduras\b/, NI: /\bnicaragua\b/,
+    CR: /\bcosta rica\b/, PA: /\bpanama\b/, EC: /\becuador\b/, BO: /\bbolivia\b/, PY: /\bparaguay\b/,
+    UY: /\buruguay\b/, ES: /\b(spain|espana)\b/, US: /\b(united states|usa|estados unidos)\b/,
+  },
+  genre: {
+    Animation: /\b(animated|animation|cartoons?|anime|animad[oa]s?|animacion|dibujos)\b/,
+    Family: /\b(kids|children|family friendly|ninos|infantil(es)?|for the whole family)\b/,
+    Comedy: /\b(comed(y|ies)|comedias?|funny|sitcoms?|parod(y|ies)|parodias?|stand ?up|humou?r|comic[ao]?)\b/,
+    Drama: /\b(dramas?|dramatic[ao]?)\b/,
+    Documentary: /\b(documentar(y|ies)|docs?|documentales?|docuseries)\b/,
+    Music: /\b(musicals?|musicales?|music|musica|musicians?|musicos?|singers?|cantantes?|concerts?|conciertos?)\b/,
+    Romance: /\b(romance|romantic[ao]?|love stor(y|ies)|amor)\b/,
+    Crime: /\b(crime|crimen|narco\w*|cartels?|gangs?|pandillas?|mafia|police|policia|detectives?|heist)\b/,
+    Thriller: /\b(thrillers?|suspense|suspenso)\b/,
+    Action: /\b(action|accion)\b/,
+    Horror: /\b(horror|terror|scary|miedo|ghosts?|fantasmas?)\b/,
+    War: /\b(war|wars|guerras?)\b/,
+    // Not "historia": in Spanish it means story.
+    History: /\b(history|historical|historic[ao]|period piece)\b/,
+  },
+  contentAdvisory: {
+    general: /\b(kids|children|family friendly|ninos|infantil(es)?|all ages)\b/,
+    mature: /\b(mature|adults?|adultos|violent|violence|violencia|explicit[ao]?|r rated)\b/,
+  },
+  theme: {
+    immigration: /\b(\w*migra\w*|undocumented|indocumentad\w*|deport\w*|refugees?|refugiad\w*)\b/,
+    family: /\bfamil\w*/,
+    identity: /\b(identit\w*|identidad)\b/,
+    labor: /\b(labou?r|workers?|farmworkers?|unions?|strikes?|trabajador\w*|huelgas?|campesin\w*|sindicat\w*)\b/,
+    diaspora: /\b(diaspora|exiles?|exilio|emigr\w*)\b/,
+    coming_of_age: /\b(coming of age|teens?|teenagers?|adolescen\w*|growing up|quincea\w*|youth|juventud)\b/,
+    borderlands: /\b(borders?|borderlands?|fronteras?)\b/,
+    class: /\b(class|poverty|poor|wealth\w*|pobreza|clase)\b/,
+    faith: /\b(faith|religio\w*|church|iglesia|catholic|catolic\w*|santeria|curander\w*)\b/,
+    music: /\b(music|musica|musicians?|musicos?|singers?|cantantes?|songs?|canciones|mariachi|salsa|reggaeton|cumbia|banda)\b/,
+    activism: /\b(activis\w*|protests?|protestas?|movement|movimiento|civil rights|organiz\w*|strikes?|huelgas?)\b/,
+    queer_latino: /\b(queer|gay|lesbian\w*|transgender|trans|lgbt\w*|drag)\b/,
+    indigenous: /\b(indigen\w*|native|nativ[ao]s?|mayan?s?|quechua|mapuche|zapotec\w*|mixtec\w*|aymara|wayuu|guarani)\b/,
+    afro_latino: /\b(afro\w*|black)\b/,
+  },
+  inclusionType: {
+    led_by: /\b(direct\w*|dirig\w*|showrunners?|filmmakers?|cineastas?)\b/,
+    created_by: /\b(written|writers?|wrote|created|creators?|escrit\w*|guion\w*|cread[oa]s?)\b/,
+    starring: /\b(starring|stars?|actors?|actress\w*|actriz|lead|leads|protagon\w*)\b/,
+    about_community: /\b(communit(y|ies)|comunidad\w*|neighbou?rhoods?|barrios?)\b/,
+    breakthrough: /\b(breakthrough|first|primer[oa]?|pioneer\w*|groundbreaking)\b/,
+    produced_by: /\bproduc\w*/,
+  },
+};
+
+const DECADE_MENTION = /\b(?:(?:19|20)?\d0 ?s|anos (?:19|20)?\d0|sixties|seventies|eighties|nineties|sesentas?|setentas?|ochentas?|noventas?)\b/g;
+/** "in the 70s", "set in the 1980s", "durante los 80": the story's setting, not its release. */
+const SETTING_BEFORE = /\b(in|during|set in|en|durante)\s+(the\s+|los\s+|las\s+)?(early\s+|late\s+|mid\s+)?$/;
+
+/** A decade the query names as a release era ("90s sitcoms"), not as a setting. */
+function decadeEvidence(text: string): boolean {
+  for (const m of text.matchAll(DECADE_MENTION)) {
+    if (!SETTING_BEFORE.test(text.slice(0, m.index))) return true;
+  }
+  return false;
+}
+
+function normalizeForEvidence(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/(\d)'s\b/g, "$1s")
+    .replace(/[^\p{L}\p{N}]+/gu, " ");
+}
+
+/**
+ * What an inferred filter the query's words don't support counts for, against 1 for one
+ * they do. Not 0: the rewrite's habitual guesses (kind=film, about_community, Drama) are
+ * a fair prior for a typical canon title, and dropping them entirely cost more queries
+ * than it fixed (2026-12-18, 104 queries: Coco and Gael Garcia Bernal fixed, Real Women
+ * Have Curves and Like Water for Chocolate lost).
+ */
+export const UNSUPPORTED_GUESS_WEIGHT = 0.5;
+
+/**
+ * The inferred filters the user's own words support. These boost in full; the rest are
+ * the rewrite's guesses about the answer (see FILTER_EVIDENCE, UNSUPPORTED_GUESS_WEIGHT).
+ */
+export function supportedInferredFilters(query: string, inferred: SearchFilters): SearchFilters {
+  const text = normalizeForEvidence(query);
+  const kept: SearchFilters = {};
+  for (const [key, value] of Object.entries(inferred) as [keyof SearchFilters, string | number | undefined][]) {
+    if (value === undefined) continue;
+    const supported =
+      key === "decade" ? decadeEvidence(text) : (FILTER_EVIDENCE[key][String(value)]?.test(text) ?? false);
+    if (supported) (kept as Record<string, unknown>)[key] = value;
+  }
+  return kept;
+}
+
 /** How many of the inferred filters a title satisfies. */
 export function countFacetMatches(facets: TitleFacets, inferred: SearchFilters): number {
   let n = 0;

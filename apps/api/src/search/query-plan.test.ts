@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BOOST_PER_MATCH, countFacetMatches, isFillerQuery, relaxedFilterSets, rerankWithBoosts } from "./query-plan.js";
+import {
+  BOOST_PER_MATCH,
+  countFacetMatches,
+  isFillerQuery,
+  relaxedFilterSets,
+  rerankWithBoosts,
+  supportedInferredFilters,
+} from "./query-plan.js";
 
 describe("isFillerQuery", () => {
   it("treats a bare 'a title' word as filler, in English and Spanish", () => {
@@ -49,6 +56,70 @@ describe("countFacetMatches", () => {
 
   it("counts nothing for wrong guesses", () => {
     expect(countFacetMatches(facets, { genre: "Music", kind: "series", country: "MX", theme: "borderlands" })).toBe(0);
+  });
+});
+
+describe("supportedInferredFilters", () => {
+  it("drops guesses the words don't support (the live misses from #389)", () => {
+    // Roma is a 2018 film set in the 70s: no kind word, and the decade is the setting.
+    expect(
+      supportedInferredFilters("the maid for a family in mexico city in the 70s", {
+        kind: "series",
+        decade: 1970,
+        country: "MX",
+        theme: "family",
+        genre: "Drama",
+      }),
+    ).toEqual({ country: "MX", theme: "family" });
+    expect(
+      supportedInferredFilters("a boy who wants to be a musician but his family bans music", {
+        kind: "film",
+        theme: "family",
+        inclusionType: "about_community",
+        genre: "Drama",
+      }),
+    ).toEqual({ theme: "family" });
+    expect(
+      supportedInferredFilters("road trip with gael garcia bernal", { kind: "film", inclusionType: "led_by", genre: "Comedy" }),
+    ).toEqual({});
+  });
+
+  it("keeps what the facet golden queries ask for", () => {
+    expect(
+      supportedInferredFilters("Latina showrunner sitcom about a Cuban-American family", {
+        kind: "series",
+        inclusionType: "led_by",
+        genre: "Comedy",
+        theme: "family",
+        country: "CU",
+      }),
+    ).toEqual({ kind: "series", inclusionType: "led_by", genre: "Comedy", theme: "family" });
+    expect(
+      supportedInferredFilters("narco drama limited series produced by its own star", {
+        kind: "series",
+        genre: "Crime",
+        inclusionType: "produced_by",
+      }),
+    ).toEqual({ kind: "series", genre: "Crime", inclusionType: "produced_by" });
+    expect(supportedInferredFilters("Mexican family stories from the 90s", { decade: 1990, country: "MX", theme: "family" })).toEqual({
+      decade: 1990,
+      theme: "family",
+    });
+    expect(supportedInferredFilters("stand-up comedy special", { kind: "special", genre: "Comedy" })).toEqual({
+      kind: "special",
+      genre: "Comedy",
+    });
+  });
+
+  it("reads Spanish, accents or not", () => {
+    expect(supportedInferredFilters("películas animadas de los años 90", { kind: "film", genre: "Animation", decade: 1990 })).toEqual({
+      kind: "film",
+      genre: "Animation",
+      decade: 1990,
+    });
+    expect(supportedInferredFilters("historias de inmigracion en la frontera", { theme: "borderlands", genre: "History" })).toEqual({
+      theme: "borderlands",
+    });
   });
 });
 
