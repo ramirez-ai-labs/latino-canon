@@ -76,6 +76,14 @@ Rules:
   it (the Rate Limiting binding). Don't add per-request KV writes: the free tier allows
   1,000 per day, and the search cache already uses them.
 
+**D1 rows read is the second daily budget**: 5M/day, account-wide, reset at 00:00 UTC.
+Running out fails every catalog read, keyword search included (incident 11, 2026-12-17:
+`hydrateCards` without a credits index, times four home rails per view). Any page or
+query that reads the catalog on every view needs its rows per run checked (`EXPLAIN QUERY
+PLAN`, `wrangler d1 insights latino-canon --sort-by reads --timePeriod 1d`) and a
+per-isolate cache. A fix that needs a migration can't apply while reads are exhausted, so
+merge it after the reset. See `docs/operations/BUDGET.md`.
+
 ### 3. Hybrid retrieval: BM25 + bge-m3, fused with weighted RRF
 
 D1 FTS5 (BM25) and Vectorize (`bge-m3`, 1024-dim, multilingual) run in parallel and are
