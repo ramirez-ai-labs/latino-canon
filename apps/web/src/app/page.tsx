@@ -15,7 +15,9 @@ export const dynamic = "force-dynamic";
  *  right title ranks first). Plot and Spanish queries, the kind the canon is built for.
  *  Genre/decade asks are the weakest query type, so the placeholder isn't one any more. */
 const EXAMPLE_QUERIES = [
-  "dos hermanas regresan a su viejo barrio en Los Ángeles",
+  // Was "dos hermanas regresan a su viejo barrio en Los Ángeles": after #396's reweighting
+  // (2026-12-18) it put Barrio Triste first and Vida second. This phrasing has Vida first.
+  "dos hermanas vuelven a su barrio en el este de Los Ángeles",
   "cousins trying to save their grandpa's taco shop",
   "brother and sister flee Guatemala for the United States",
 ];
