@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { browseTitles } from "./browse.js";
+import { browseTitles, smartCollectionHits } from "./browse.js";
 
 /**
  * Regression for a live bug: browseByPopularity picked its top-N-by-popularity window
@@ -88,5 +88,57 @@ describe("browseTitles sort orders", () => {
 
   it("orders A-Z by title, ignoring case", async () => {
     expect(await order("title")).toEqual(["sort-b", "sort-c", "sort-a"]);
+  });
+});
+
+/**
+ * Found 2026-12-18: smart collections listed by TMDB popularity, so Border Stories always
+ * opened on Desperado (a model's borderlands tag) ahead of El Norte (an editor's), and held
+ * titles on 0.2-confidence model tags the site never shows.
+ */
+describe("smartCollectionHits", () => {
+  const theme = (id: string, confidence: number, source: string) =>
+    env.DB.prepare(
+      `INSERT INTO title_tags (title_id, tag_id, confidence, source)
+       SELECT ?1, id, ?2, ?3 FROM tags WHERE kind = 'theme' AND slug = 'borderlands'`,
+    ).bind(id, confidence, source);
+
+  beforeAll(async () => {
+    const rows = [
+      ["border-popular", 900, 1.0, "model"],
+      ["border-editor", 1, 1.0, "editor"],
+      ["border-weak", 800, 0.2, "model"],
+      ["border-a", 50, 0.9, "model"],
+      ["border-b", 40, 0.9, "model"],
+    ] as const;
+    await env.DB.batch(
+      rows.flatMap(([id, popularity, confidence, source]) => [
+        env.DB.prepare(`INSERT INTO titles (id, kind, title, year_start, popularity) VALUES (?1, 'film', ?1, 2020, ?2)`).bind(id, popularity),
+        env.DB.prepare(
+          `INSERT INTO title_tags (title_id, tag_id, confidence, source)
+           SELECT ?1, id, 1.0, 'seed' FROM tags WHERE kind = 'inclusion_type' AND slug = 'led_by'`,
+        ).bind(id),
+        theme(id, confidence, source),
+      ]),
+    );
+  });
+
+  it("puts an editor's pick first, whatever its popularity", async () => {
+    const hits = await smartCollectionHits(env, { theme: "borderlands" }, 10, 20_000);
+    expect(hits[0]?.titleId).toBe("border-editor");
+  });
+
+  it("leaves out a model tag below the display threshold", async () => {
+    const ids = (await smartCollectionHits(env, { theme: "borderlands" }, 10, 20_000)).map((h) => h.titleId);
+    expect(ids).not.toContain("border-weak");
+    expect(ids).toEqual(expect.arrayContaining(["border-popular", "border-a", "border-b"]));
+  });
+
+  it("keeps a day's order stable and rotates the rest across days", async () => {
+    const order = async (day: number) => (await smartCollectionHits(env, { theme: "borderlands" }, 10, day)).map((h) => h.titleId);
+    expect(await order(20_000)).toEqual(await order(20_000));
+    const orders = new Set<string>();
+    for (let day = 20_000; day < 20_010; day++) orders.add((await order(day)).slice(1).join(","));
+    expect(orders.size).toBeGreaterThan(1);
   });
 });
