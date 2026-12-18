@@ -16,7 +16,7 @@ or PR that shows it, with the number it moved.
 
 | Skill | Where it shows | Result |
 |---|---|---|
-| **Hybrid retrieval (RAG)** | BM25 over D1 FTS5 + `bge-m3` embeddings in Vectorize, fused with weighted reciprocal rank fusion ([hybrid.ts](../apps/api/src/search/hybrid.ts)) | recall@5 **0.829**, recall@10 **0.905** on a 97-query golden set |
+| **Hybrid retrieval (RAG)** | BM25 over D1 FTS5 + `bge-m3` embeddings in Vectorize, fused with weighted reciprocal rank fusion ([hybrid.ts](../apps/api/src/search/hybrid.ts)) | recall@5 **0.812**, recall@10 **0.872** on a 104-query golden set (2026-12-18) |
 | **LLM query understanding, with guardrails** | The LLM extracts filters only; inferred filters re-rank, explicit ones exclude ([run-search.ts](../apps/api/src/search/run-search.ts)); retrieval runs on the user's own words [#215](https://github.com/ramirez-ai-labs/latino-canon/pull/215), [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | recall@5 0.680 → **0.806** after one wrong filter guess stopped excluding answers; genre/era/kind queries **0.564 → 0.764** |
 | **Grounded generation with citations** | "Why it matters" notes written only from supplied sources, citing them inline; OMDb awards as a source ([prompts.ts](../packages/core/src/prompts.ts), [blurb-sources.ts](../packages/core/src/blurb-sources.ts)) | Every note shows the sources behind its claims |
 | **LLM-as-judge, versioned** | A 70B groundedness judge frozen at v3; runs from before it saw source text are kept and labeled invalid ([run-groundedness.ts](../packages/eval/src/run-groundedness.ts)) | Scores only compare within a judge version; the record is corrected, never deleted |
@@ -70,7 +70,7 @@ or PR that shows it, with the number it moved.
 | **CD with verification** | Path-scoped deploys; migrations applied first, and the ingest deploy waits for them; every deploy checks itself live: a retrieval eval gate, an MCP client smoke test, a web smoke test [#264](https://github.com/ramirez-ai-labs/latino-canon/pull/264), [#281](https://github.com/ramirez-ai-labs/latino-canon/pull/281) | Each deploy proves it works, not just that it built |
 | **Evaluate before merge** | Ranking changes measured on a non-live Worker version (`wrangler versions upload`) against the live baseline [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | Regressions found before users see them |
 | **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.8.0 |
-| **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from ten real incidents ([monitoring.md](operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
+| **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from eleven real incidents ([monitoring.md](operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
 | **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 493 titles live (2026-12-17) |
 | **Supply chain** | A weekly `pnpm audit` in CI with targeted overrides ([security-audit.yml](../.github/workflows/security-audit.yml)) | All 49 open Dependabot alerts (7 critical) closed by one coordinated vitest/vite/pool-workers upgrade ([#310](https://github.com/ramirez-ai-labs/latino-canon/pull/310)); a new advisory fails the next PR |
 
@@ -91,5 +91,5 @@ is built behind a flag until it clears that gate (#320) (see the
 [release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.8.0)). See [docs/ROADMAP.md](ROADMAP.md) for the design philosophy behind
 what's built vs. what's next, and a prioritized backlog. See [docs/operations/monitoring.md](operations/monitoring.md)
 for how to operate this in production: resource names, AI Gateway/neuron-budget checks, and an
-incident response runbook built around ten real production incidents. See [archive/FEATURES_COMPLETED.md](archive/FEATURES_COMPLETED.md)
+incident response runbook built around eleven real production incidents. See [archive/FEATURES_COMPLETED.md](archive/FEATURES_COMPLETED.md)
 for a summary of all shipped features.

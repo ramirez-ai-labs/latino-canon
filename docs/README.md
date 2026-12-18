@@ -14,7 +14,7 @@ No code needed - these are pages on the live site.
 
 - [PORTFOLIO.md](PORTFOLIO.md) - the skills this project shows, each linked to code or a PR, with the number it moved
 - [EVALS.md](EVALS.md) - how the search and groundedness numbers got where they are, with dates
-- [operations/monitoring.md](operations/monitoring.md) - ten real production incidents: cause, fix, and the guard added
+- [operations/monitoring.md](operations/monitoring.md) - eleven real production incidents: cause, fix, and the guard added
 
 ## Developers
 

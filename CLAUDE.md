@@ -4,7 +4,7 @@
 
 A search and curation product for Latino-led films and series: "type anything and find it"
 retrieval (including Spanish and half-remembered plots) over a small, editorially curated
-catalog with context on why each title matters. Live, with ~470 titles in production.
+catalog with context on why each title matters. Live, with ~495 titles in production.
 
 Four Cloudflare Workers plus shared packages, all on the **free tier**:
 
@@ -234,10 +234,12 @@ cache and a rate limit in front of it, and add its measured cost to the budget t
    translated queries whose English originals also miss, and Spanish words that
    keyword-match the wrong title ("casa mágica" → *Casa Grande*); lexical is weighted
    2:1 in RRF (ROADMAP 5b).
-3. **The v3 judge holds blurbs whose sources support them.** Groundedness was 0.685 on
-   the last full run (2026-09-27), before the pre-gate backlog was rewritten through
-   `/regenerate-blurbs` (cleared by 2026-10-21). No full run has measured the rewritten
-   catalog yet. Every live blurb is approved as of 2026-10-25, but the last 24 took
+3. **The v3 judge holds blurbs whose sources support them, and misses some that are wrong.**
+   The full run of 2026-12-17 scored 0.988 on 491 blurbs (was 0.685 on 2026-09-27, before
+   the backlog rewrite). Its worst list is mostly false flags on word-for-word copies of
+   the sources. It also missed real errors: it approved a Wild Tales blurb citing the
+   director to the awards line, and Brainstorm's "Neto is a film" was editor-approved
+   (both fixed by migration 0040). Every live blurb is approved as of 2026-10-25, but the last 24 took
    editor migrations (#345, #346), because the judge kept failing claims that copy or
    paraphrase their sources: director lines word for word from `[d0]`, synopsis
    paraphrases, award counts that restate OMDb. With the gate at 1.0, one wrong flag
@@ -271,15 +273,15 @@ cache and a rate limit in front of it, and add its measured cost to the budget t
 
 See `docs/ROADMAP.md` for the authoritative list. Current order:
 
-1. Blurbs (item 6): the rewrite backlog is done and nothing waits for review. Next, a
-   full v3 groundedness run (~2.8k neurons) to replace the 0.685 baseline, since the
-   ingest queue is empty except one held entry (*Suárez*, 2026, check `GET /queue`).
-   Then decide whether a v4 judge is worth the version break (Known Limitation 3).
+1. Blurbs (item 6): the full v3 run is done (0.988, 2026-12-17). Next, decide whether a
+   v4 judge is worth the version break (Known Limitation 3), starting from a labeled set
+   of its false flags and misses.
 2. Facet and Spanish ranking: search on the user's original words and let the LLM
    extract filters only (item 5); Spanish keyword collisions (5b). Facet (0.639 on
    2026-09-30) is the weakest query type; with 8-10 queries per category, one query moves
    a category's recall@5 by 0.1 or more between runs.
-3. Cartelera steps 2-4: layouts for home, cards and title pages
+3. Design: the streaming layout (#377-#383) and Papel Picado (#392) shipped. Next, the
+   card byline that names who earned `led_by` (ROADMAP Immediate 3), and title-page polish
    (`docs/design/IDENTITY_DIRECTIONS.md`).
 4. Classifier eval (item 8), then an agentic curation v2 (design:
    `docs/design/AGENTIC_CURATION_V2.md`), gated by the MCP tool-selection eval. Its first run (2026-09-29) scored 30/30; 11 hard cases were added 2026-09-30, and
@@ -300,9 +302,10 @@ pnpm --filter @latino-canon/mcp test          # tools via the SDK's own Client, 
 - `lexical.eval.test.ts` is a fixture-backed BM25 regression test that uses the same
   metrics as `pnpm eval:retrieval`.
 - **Local gotcha 1:** the repo path contains spaces (`Ramirez AI Labs`), which breaks
-  every workerd suite locally ("No such module … threads.js"). To run them, rsync the
-  repo (minus `node_modules`, `.next` and `.git`) to a space-free path and run
-  `pnpm install --frozen-lockfile --offline` there. CI is unaffected.
+  every workerd suite locally ("No such module … threads.js"). Copying the repo to a
+  space-free path used to work around it, but miniflare now refuses macOS < 13.5 too
+  (gotcha 2), so the workerd and D1 suites run in CI only. The node suites
+  (`vitest.unit.config.ts`, the mcp tests) still run locally.
 - **Local gotcha 2:** this Mac runs macOS 12.6, below workerd's 13.5 minimum, so
   `wrangler dev` and the OpenNext web build can't run locally. `wrangler deploy
   --dry-run` still validates config.
