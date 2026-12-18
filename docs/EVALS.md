@@ -6,25 +6,34 @@ records how each number got where it is, with dates. Numbers here are as of the 
 
 ## Evaluation results
 
-*(Last refreshed 2026-09-30, against the live catalog of 337 titles. Both evals now run
+*(Retrieval last refreshed 2026-12-18, against the live catalog of ~470 titles; the other
+sections as of 2026-09-30, against 337. Both evals now run
 from CI and record to `eval_runs`; the live history is on the site's Eval page.)*
 
 ### Retrieval
 
 `pnpm eval:retrieval` runs the golden query set (`packages/eval/src/datasets/queries.jsonl`,
-97 queries) against the deployed `api` worker, after every api deploy (hybrid mode) and
+104 queries) against the deployed `api` worker, after every api deploy (hybrid mode) and
 weekly (all modes). A run fails when hybrid recall@5 drops more than 0.03 against the last
-passing run on the same golden set. Latest run (2026-09-30, after the #310 deploy), hybrid,
-by query type:
+passing run on the same golden set. Latest run (2026-12-18, after the #394 deploy), hybrid,
+by query type, with the 2026-09-30 run on the 97-query set for comparison:
 
-| query type | n | recall@5 | MRR |
-|---|---|---|---|
-| known-item (exact titles, typos, aliases) | 7 | 1.000 | 1.000 |
-| person (director/actor named) | 10 | 0.800 | 0.644 |
-| plot (half-remembered descriptions) | 44 | 0.822 | 0.746 |
-| facet (genre, kind, decade asks) | 8 | 0.639 | 0.674 |
-| spanish (original titles, native plots, people) | 28 | 0.861 | 0.666 |
-| **all** | 97 | **0.829** | 0.725 |
+| query type | n | recall@5 | MRR | 2026-09-30 (n, recall@5) |
+|---|---|---|---|---|
+| known-item (exact titles, typos, aliases) | 7 | 1.000 | 1.000 | 7, 1.000 |
+| person (director/actor named) | 11 | 0.773 | 0.642 | 10, 0.800 |
+| plot (half-remembered descriptions) | 47 | 0.848 | 0.722 | 44, 0.822 |
+| facet (genre, kind, decade asks) | 8 | 0.621 | 0.601 | 8, 0.639 |
+| spanish (original titles, native plots, people) | 31 | 0.777 | 0.594 | 28, 0.861 |
+| **all** | 104 | **0.812** | 0.685 | 97, 0.829 |
+
+The two runs aren't on the same set, so the gate doesn't compare them: the 2026-12-18 run
+is the baseline for the 104-query set. [#389](https://github.com/ramirez-ai-labs/latino-canon/pull/389)
+added seven conversational queries (three plot, three Spanish, one person), written the way
+people type ("a boy who wants to be a musician but his family bans music") rather than
+as keyword lists, and six of the seven missed the top 4 on live search when they were added.
+The drop in Spanish (0.861 to 0.777) is mostly those additions. The catalog also grew from
+337 titles to ~470 between the runs, which gives wrong answers more room to outrank right ones.
 
 Read the small categories with care. The query rewrite is an LLM call, so runs differ, and in
 an 8- or 10-query category one query moves recall@5 by 0.1 or more: between the 2026-09-29

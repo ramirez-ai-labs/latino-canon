@@ -2,7 +2,7 @@
 
 This project has no dashboard, no alerting, and no Analytics Engine wired up — that's
 an honest gap, not an oversight to paper over (see [What's not here](#whats-not-here)).
-What it does have is ten real incidents that already happened in production, each
+What it does have is eleven real incidents that already happened in production, each
 of which would have been caught in minutes by someone actually watching the right
 signal instead of stumbling into it days later. This doc exists so the next person
 (including future-you) doesn't have to rediscover the same failure modes by hand. The
@@ -233,6 +233,33 @@ special blurb that says film or movie, at ingest and on regeneration. Migrations
 **What should have caught this sooner:** a gate catches what it was built to look for.
 The groundedness judge and the citation check both passed these blurbs. Nothing checked
 the text against the catalog's own metadata, which knew all along which titles were series.
+
+### 11. The home page used up D1's daily row reads and took the whole site down
+
+**What happened:** On 2026-12-17 the account hit D1's free-tier limit of 5M rows read a
+day. Every catalog read returned `D1_ERROR: ... exceeded D1's free tier daily row read
+limit` (code 7500), including search, titles, collections and the home rails, and keyword
+search too, so it looked like a full outage, not the neuron budget. It lasted until the
+00:00 UTC reset. `wrangler d1 insights latino-canon --sort-by reads --timePeriod 1d` put
+about 3.7M of the reads on `hydrateCards` (~1,300 runs at 3-6k rows each). Each of its
+four credit subqueries read all of a title's credits, cast included, because only
+`idx_credits_title` existed. The home redesign (#380-#383) multiplied it with four
+collection rails on every view and no cache. A full scan behind `/titles?recent=1` added
+206k more.
+
+**Fix:** #394. Migration `0039_indexes_for_card_reads.sql` adds `credits (title_id, role,
+ord)` and `titles (created_at DESC)`, and `/collections/:slug` gets the same 5-minute
+per-isolate memo as `/titles/facets`. On a local D1 with 500 titles, `hydrateCards` for 48
+cards went from 78,853 SQLite VM steps to 20,147. The fix merged during the outage: the
+Worker deployed, but **Apply D1 migrations** failed with the same code 7500, so the index
+went in only when the deploy was re-run after the reset (00:02 UTC on 2026-12-18).
+
+**What should have caught this sooner:** D1 rows read is a daily budget like neurons, and
+nothing tracked it. The redesign was reviewed for how it looked, not for what it read per
+view. A page that reads the catalog on every view needs its rows per run checked
+(`EXPLAIN QUERY PLAN`, `d1 insights`) and a per-isolate cache, before it ships. And a fix
+that depends on a migration can't land while reads are exhausted: the migration runner
+reads D1 too.
 
 ---
 
@@ -521,7 +548,12 @@ See [Performance targets](#performance-targets) for what "normal" looks like.
    (incident #5) - its per-category table shows which kind of query regressed.
 5. Check AI Gateway logs for the actual error Workers AI returned.
 6. Check D1 directly (`wrangler d1 execute latino-canon --remote --command
-   "SELECT 1"`) to rule out a D1-side outage.
+   "SELECT 1"`) to rule out a D1-side outage. If that, or the api, fails with
+   `exceeded D1's free tier daily row read limit` (code 7500), it's the 5M rows/day
+   budget (incident #11): `/titles` and `mode=lexical` fail too, which is how it
+   differs from the neuron budget. Nothing fixes it before the 00:00 UTC reset. Find
+   the query that spent it with `wrangler d1 insights latino-canon --sort-by reads
+   --timePeriod 1d`, and merge any fix that needs a migration after the reset.
 
 ### An ingest job is stuck in `error`
 
