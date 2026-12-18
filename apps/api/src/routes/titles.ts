@@ -170,8 +170,22 @@ interface ContextNoteRow {
  * app-side de-duplication across the joins anyway, so separate queries are simpler and
  * no slower for a single-title read.
  */
+// Each title read is five queries, ~50-80 rows (every credit, tag and note). Every page
+// that shows a title pays it, the home page's billboard on every view, and a talk audience
+// opening the same few titles at once pays it hundreds of times (incident 11: D1's 5M
+// rows/day is a hard daily budget). A title changes only at ingest or by an editor's
+// migration, so each isolate keeps one for a few minutes, keyed by deployed version so a
+// migration's deploy is seen at once - the same memo as /collections/:slug. Off without a
+// deployed version (tests, local dev), where a read must see the row just written.
+const TITLE_TTL_MS = 5 * 60 * 1000;
+const titleMemo = new Map<string, { at: number; body: Title }>();
+let titleMemoVersion: string | undefined;
+
 titlesRoute.get("/:id", async (c) => {
   const id = c.req.param("id");
+  const version = c.env.CF_VERSION_METADATA?.id;
+  const memo = version ? titleMemo.get(`${version}:${id}`) : undefined;
+  if (memo && Date.now() - memo.at < TITLE_TTL_MS) return c.json(memo.body);
 
   const [title, credits, tags, blurb, contextNotes] = await Promise.all([
     // Same public-visibility gate as hydrateCards (db/cards.ts): a title with no
@@ -283,6 +297,14 @@ titlesRoute.get("/:id", async (c) => {
     ),
   };
 
+  if (version) {
+    // A new deploy's isolate starts empty, but one that outlives it must drop the old entries.
+    if (titleMemoVersion !== version) {
+      titleMemo.clear();
+      titleMemoVersion = version;
+    }
+    titleMemo.set(`${version}:${id}`, { at: Date.now(), body });
+  }
   return c.json(body);
 });
 

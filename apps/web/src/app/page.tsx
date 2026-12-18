@@ -5,54 +5,11 @@ import { Billboard } from "@/components/Billboard";
 import { NumberedCard, RowCard } from "@/components/RowCard";
 import { ChevronRight } from "lucide-react";
 import { Rail, RailItem } from "@/components/ui/Rail";
-import { backdropUrl, getCollection, getTitle, listCollections, listRecentTitles } from "@/lib/api";
-import { MODEL_TAG_DISPLAY_THRESHOLD, primaryCreativeLead, stripCitations } from "@latino-canon/core";
+import { backdropUrl, getCollection, getTitle, listCollections, search } from "@/lib/api";
 import type { Title, TitleCard as TitleCardType } from "@latino-canon/core";
-
-/** Same 140-char cut as the api's card teaser (db/cards.ts). */
-function teaser(text: string): string {
-  return text.length <= 140 ? text : `${text.substring(0, 140)}…`;
-}
 
 export const dynamic = "force-dynamic";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function titleToCard(title: any): TitleCardType {
-  const lead = primaryCreativeLead(title.credits);
-  const inclusionTypesWithConfidence = title.tags
-    .filter((t: any) => t.kind === "inclusion_type" && t.confidence >= MODEL_TAG_DISPLAY_THRESHOLD)
-    .map((t: any) => ({ slug: t.slug, confidence: t.confidence }));
-
-  return {
-    id: title.id,
-    kind: title.kind,
-    title: title.title,
-    yearStart: title.yearStart,
-    yearEnd: title.yearEnd,
-    director: lead?.person.name ?? null,
-    directorGender: lead?.person.gender ?? null,
-    leadActor: title.credits
-      .filter((c: any) => c.role === "cast")
-      .sort((a: any, b: any) => (a.order ?? 999) - (b.order ?? 999))[0]?.person.name ?? null,
-    leadActorGender: title.credits
-      .filter((c: any) => c.role === "cast")
-      .sort((a: any, b: any) => (a.order ?? 999) - (b.order ?? 999))[0]?.person.gender ?? null,
-    posterKey: title.posterKey,
-    backdropKey: title.backdropKey,
-    blurbTeaser: title.blurb?.text ? teaser(stripCitations(title.blurb.text)) : null,
-    inclusionTypes: inclusionTypesWithConfidence.map((t: any) => t.slug),
-    inclusionTypesWithConfidence,
-    themes: title.tags
-      .filter((t: any) => t.kind === "theme")
-      .map((t: any) => t.slug),
-    score: 0,
-    representationHandling: title.representationHandling,
-    runtime: title.runtime,
-    oscarWin: title.oscarWin,
-    genres: title.genres,
-    contentAdvisory: title.contentAdvisory,
-  };
-}
 
 /** Example searches under the hero, each checked against live search on 2026-12-17 (the
  *  right title ranks first). Plot and Spanish queries, the kind the canon is built for.
@@ -118,15 +75,19 @@ function Row({ title, href, cards }: { title: string; href?: string; cards: Titl
 export default async function HomePage() {
   const { collections } = await listCollections().catch(() => ({ collections: [] }));
   const railSlugs = RAIL_SLUGS.filter((slug) => collections.some((c) => c.slug === slug));
-  const [rails, recentTitles] = await Promise.all([
-    Promise.all(railSlugs.map((slug) => getCollection(slug).catch(() => null))),
-    listRecentTitles(5).catch(() => []),
+  const rails = railSlugs.map((slug) => getCollection(slug).catch(() => null));
+  // Recently added as cards from the browse path (no AI call, KV-cached), not five full
+  // title reads converted here - 2026-12-18, after incident 11 (D1's daily row reads).
+  // The billboard starts as soon as the Core Canon is in, alongside the other rows.
+  const [loaded, recent, featured] = await Promise.all([
+    Promise.all(rails),
+    search({ sort: "added", limit: 5 }).catch(() => null),
+    (rails[railSlugs.indexOf("core-canon")] ?? Promise.resolve(null)).then((core) => pickFeatured(core?.items ?? [])),
   ]);
-  const railCollections = rails.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
+  const railCollections = loaded.filter((c): c is NonNullable<typeof c> => c !== null && c.items.length > 0);
   const core = railCollections.find((c) => c.slug === "core-canon");
   const others = railCollections.filter((c) => c.slug !== "core-canon");
-  const recentCards = recentTitles.map(titleToCard);
-  const featured = await pickFeatured(core?.items ?? []);
+  const recentCards = recent?.results ?? [];
 
   return (
     // Full-bleed, like a streaming home: out of main's max-width, rows on 4vw gutters.
