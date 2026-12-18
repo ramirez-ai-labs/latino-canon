@@ -85,8 +85,9 @@ const CHECKS: Check[] = [
   // (role="search" is the header's form - the hero's SearchBar has none).
   { name: "home rails + header search", run: expectPage("/", 200, ['href="/collections/border-stories"', 'href="/collections/breakthrough-firsts"', 'role="search"']) },
   { name: "evals", run: expectPage("/eval", 200, ["Evals", "Search quality over time"]) },
-  // The plain-language AI map for the summit audience (2026-12-17).
-  { name: "how ai works", run: expectPage("/how-ai-works", 200, ["How AI works here", "What AI does not do here"]) },
+  // The plain-language AI map for the summit audience (2026-12-17), with the talk's story and
+  // the 10-minute audit at anchors the slides link to (#went-wrong, #audit).
+  { name: "how ai works", run: expectPage("/how-ai-works", 200, ["How AI works here", "What AI does not do here", 'id="went-wrong"', 'id="audit"', "suggest-a-title.yml"]) },
   // The colophon must name this release - the version the deploy was built from.
   { name: "about + edition", run: expectPage("/about", 200, ["About Latino Canon", "Edition", `v${version}`]) },
   { name: "unknown title is a 404", run: expectPage("/title/no-such-title-0000", 404, ["find that page"]) },
