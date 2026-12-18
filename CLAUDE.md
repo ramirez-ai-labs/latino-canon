@@ -322,7 +322,7 @@ pnpm --filter @latino-canon/mcp test          # tools via the SDK's own Client, 
   daily at 10:00 UTC (`regenerate-blurbs.yml`), but GitHub's cron delay puts it near
   14:00 UTC in practice. It claims the day's 70B slot when it has work, so run another
   70B eval before it starts or with an override.
-- Releases are cut from **Actions → Release** (semver; current `1.8.0`).
+- Releases are cut from **Actions → Release** (semver; current `1.9.0`).
 - CI secrets are `CLOUDFLARE_API_TOKEN` (needs D1:Edit) and `CLOUDFLARE_ACCOUNT_ID`.
   Worker secrets are `TMDB_API_KEY`, `OMDB_API_KEY` and `INGEST_ADMIN_TOKEN`, all on
   ingest. See `infra/README.md`.

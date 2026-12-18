@@ -2,7 +2,7 @@
 
 > **Archived 2026-12-17.** Superseded: see [docs/README.md](../README.md) for current docs.
 
-All features listed below have been implemented, tested, and deployed to production (v1.0.0 through v1.8.0).
+All features listed below have been implemented, tested, and deployed to production (v1.0.0 through v1.9.0).
 
 ## Feature Inventory
 
@@ -187,6 +187,11 @@ retrieval eval after every api deploy with per-category scores on the Eval page.
 | Every approved blurb passes the gate's checks: editor rewrites for held, uncited and series-called-film blurbs; the blurb prompt names the work's kind, and the gate holds a series or special called a film | #345, #346, #369, #371, #372 | ✅ Complete | v1.8.0 |
 | Catalog growth: 337 → 493 live titles, including 11 restored after incident 9 | #321–#362 | ✅ Complete | v1.8.0 |
 | README and runbook ready for the Latino AI Summit talk: Try it section, Suggest a title issue template, incidents 9 and 10 | #367, #370, #373 | ✅ Complete | v1.8.0 |
+| Streaming-style site: poster-first cards, TMDB backdrops, billboard, numbered Core Canon row, landscape rows, Papel Picado identity | #377–#383, #392 | ✅ Complete | v1.9.0 |
+| How AI works page: every AI job, live search and fact-check demos, three real incidents, the 10-minute audit | #385, #388, #399 | ✅ Complete | v1.9.0 |
+| Home rows lead with editors' picks and rotate daily; model tags below the display threshold leave collections | #398 | ✅ Complete | v1.9.0 |
+| D1 row-read outage fixed: credit and created_at indexes, per-isolate collection and title caches | #394, #398 | ✅ Complete | v1.9.0 |
+| 104-query golden set with conversational searches; unsupported inferred filters at half weight | #389, #396 | ✅ Complete | v1.9.0 |
 | Latin American cinema expansion: 219 → 331 seed titles | #226–#253 | ✅ Merged; ingesting via the queue (279 live at release) | v1.3.0 |
 
 **All features including the two v1.0.0 nice-to-haves (OpenAPI + ESLint) are production-ready and live.**
