@@ -110,6 +110,68 @@ function JobCard({ job, n }: { job: Job; n: number }) {
 
 const linkClass = "text-accent underline-offset-2 hover:underline";
 
+const REPO = "https://github.com/ramirez-ai-labs/latino-canon";
+const SUGGEST_URL = `${REPO}/issues/new?template=suggest-a-title.yml`;
+const ISSUE_URL = `${REPO}/issues/new`;
+const CRITERIA_URL = `${REPO}/blob/main/apps/ingest/src/seed/CRITERIA.md`;
+
+/** Plain-language versions of real incidents. Sources: monitoring.md incidents 9 and 10, the Evals page's invalid runs. */
+const WENT_WRONG: { when: string; title: string; what: React.ReactNode; changed: React.ReactNode }[] = [
+  {
+    when: "September 2026",
+    title: "Thirteen films deleted, nine by mistake",
+    what: (
+      <>
+        The movie database this canon draws on answered &ldquo;not found&rdquo; for 13 Latin American titles. We
+        believed the error and deleted them, with 161 records tied to them. Nine were fine - <em>La jaula de oro</em>,{" "}
+        <em>Tatuagem</em> and the Oscar-nominated <em>O Menino e o Mundo</em> among them - and stayed missing for almost
+        a month. Two had wrong IDs and came back corrected. Two still haven&apos;t come back.
+      </>
+    ),
+    changed:
+      "No title can leave the canon without a written reason, in a public record. An automated check refuses any change that drops one silently.",
+  },
+  {
+    when: "December 2026",
+    title: "33 of 37 series called “the film”",
+    what: (
+      <>
+        The AI that writes each note was never told whether a title was a film or a series, so it guessed &ldquo;the
+        film&rdquo;. The fact-checker passed every one: it checks claims against sources, and no source said. The
+        catalog knew all along - nobody had connected it.
+      </>
+    ),
+    changed:
+      "The AI is now told what kind of work it's writing about, and a check holds back any note that calls a series a film. All 33 notes were rewritten.",
+  },
+  {
+    when: "September 2026",
+    title: "A fact-checker that never saw the facts",
+    what: (
+      <>
+        Our second AI scored every note against its sources - except it was handed only labels pointing to the sources,
+        not the sources themselves. Its scores measured nothing, and for five days the project&apos;s README published one.
+      </>
+    ),
+    changed: (
+      <>
+        The checker sees each source&apos;s full text, its version is frozen so scores stay comparable, and the bad runs
+        stay on the{" "}
+        <Link href="/eval" className={linkClass}>
+          Evals page
+        </Link>
+        , labeled invalid. We correct the record; we don&apos;t delete it.
+      </>
+    ),
+  },
+];
+
+const AUDIT_STEPS = [
+  { title: "Pick 10 things you'd expect to find", body: "Ten Latina founders in your company's database. Ten Spanish-language songs in your music app. Ten names from your community in your CRM." },
+  { title: "Search for them", body: "The way a real person would: with accents, without accents, and in Spanish." },
+  { title: "Count what's missing", body: "Write the number down. A gap you've counted is one you can fix, and one you can show someone." },
+];
+
 export default async function HowAiWorksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const demo = (DEMO_QUERIES.find((d) => d.key === sp.demo) ?? DEMO_QUERIES[0]).key as DemoKey;
@@ -287,6 +349,65 @@ export default async function HowAiWorksPage({ searchParams }: { searchParams: P
           {jobs.map((job, i) => (
             <JobCard key={job.title} job={job} n={i + 1} />
           ))}
+        </div>
+      </Chapter>
+
+      {/* The Latino AI Summit talk's story, on the page the talk sends people to (2026-12-18).
+          Each card is an incident in docs/operations/monitoring.md (9, 10) or the invalid
+          groundedness runs kept on the Evals page - keep the numbers in step with those. */}
+      <Chapter
+        id="went-wrong"
+        kicker="On the record"
+        title="When it went wrong"
+        lead="Every AI system gets things wrong. These are three real mistakes from this one, what they cost, and the rule each one left behind."
+      >
+        <div className="grid gap-5 lg:grid-cols-3">
+          {WENT_WRONG.map((w) => (
+            <section key={w.title} className="flex flex-col rounded-lg border border-border bg-surface p-5">
+              <p className="text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-muted">{w.when}</p>
+              <h3 className="mt-1 text-lg font-bold leading-snug">{w.title}</h3>
+              <p className="mt-3 text-[0.95rem] leading-relaxed text-text/90">{w.what}</p>
+              <p className="mt-4 border-t border-border pt-3 text-[0.95rem] leading-relaxed text-text/90">
+                <span className="font-semibold text-accent">What changed: </span>
+                {w.changed}
+              </p>
+            </section>
+          ))}
+        </div>
+      </Chapter>
+
+      <Chapter
+        id="audit"
+        kicker="Try it yourself"
+        title="The 10-minute audit"
+        lead="You don't need to write code to find what a system leaves out. Try this on any database, app or AI tool you use or build."
+      >
+        <ol className="grid gap-5 sm:grid-cols-3">
+          {AUDIT_STEPS.map((step, i) => (
+            <li key={step.title} className="rounded-lg border border-border bg-surface p-5">
+              <span className="font-display text-4xl font-black leading-none text-accent">{i + 1}</span>
+              <h3 className="mt-2 text-lg font-bold">{step.title}</h3>
+              <p className="mt-1.5 text-[0.95rem] leading-relaxed text-text/90">{step.body}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="max-w-3xl space-y-3">
+          <p className="text-lg font-semibold">Then ask your team: whose stories aren&apos;t in our data, and who decided that?</p>
+          <p className="text-[0.95rem] leading-relaxed text-text/90">
+            Try it here first. If a Latino-led film or series you expected is missing, or a fact is wrong,{" "}
+            <a href={SUGGEST_URL} className={linkClass} target="_blank" rel="noopener noreferrer">
+              suggest a title
+            </a>{" "}
+            or{" "}
+            <a href={ISSUE_URL} className={linkClass} target="_blank" rel="noopener noreferrer">
+              report a mistake
+            </a>
+            . Every suggestion is checked against the{" "}
+            <a href={CRITERIA_URL} className={linkClass} target="_blank" rel="noopener noreferrer">
+              published inclusion policy
+            </a>
+            .
+          </p>
         </div>
       </Chapter>
 
