@@ -7,6 +7,8 @@ import {
   isFillerQuery,
   relaxedFilterSets,
   rerankWithBoosts,
+  supportedInferredFilters,
+  UNSUPPORTED_GUESS_WEIGHT,
   type TitleFacets,
 } from "./query-plan.js";
 
@@ -95,11 +97,16 @@ export async function runSearch(
     return { hits, applied: explicit, dropped: [], filterMode: "strict", degraded };
   }
 
+  // Inferred filters the query's own words support boost in full; the rest are the
+  // rewrite's guesses about the answer and count at UNSUPPORTED_GUESS_WEIGHT (see
+  // supportedInferredFilters).
+  const supported = supportedInferredFilters(query, inferred);
+  const guessed: SearchFilters = Object.fromEntries(Object.entries(inferred).filter(([k]) => !(k in supported)));
   const pool = await retrieve(env, { query, focusQuery, mode, filters: explicit, limit: Math.max(limit, BOOST_POOL), onDegraded });
   const facets = await loadFacets(env, pool.map((h) => h.titleId));
   const hits = rerankWithBoosts(pool, (id) => {
     const f = facets.get(id);
-    return f ? countFacetMatches(f, inferred) : 0;
+    return f ? countFacetMatches(f, supported) + UNSUPPORTED_GUESS_WEIGHT * countFacetMatches(f, guessed) : 0;
   }).slice(0, limit);
   return { hits, applied: all, dropped: [], filterMode: "boost", degraded };
 }
