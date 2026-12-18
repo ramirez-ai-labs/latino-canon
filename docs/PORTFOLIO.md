@@ -69,12 +69,23 @@ or PR that shows it, with the number it moved.
 | **CI** | Every PR: lint with warning caps, typecheck, tests, the web build, seed validation, and a dependency audit ([validate-pr.yml](../.github/workflows/validate-pr.yml)) | A merge that silently dropped seven titles is now caught in CI |
 | **CD with verification** | Path-scoped deploys; migrations applied first, and the ingest deploy waits for them; every deploy checks itself live: a retrieval eval gate, an MCP client smoke test, a web smoke test [#264](https://github.com/ramirez-ai-labs/latino-canon/pull/264), [#281](https://github.com/ramirez-ai-labs/latino-canon/pull/281) | Each deploy proves it works, not just that it built |
 | **Evaluate before merge** | Ranking changes measured on a non-live Worker version (`wrangler versions upload`) against the live baseline [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | Regressions found before users see them |
-| **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.8.0 |
+| **Release management** | Semver releases with written highlights; the version shown in the product and reported by the MCP server | v1.0.0 → v1.9.0 |
 | **Observability and incident response** | Structured JSON logs, AI Gateway, a daily blurb-gate chart, and a runbook built from eleven real incidents ([monitoring.md](operations/monitoring.md)) | Every incident has a cause, a fix and a guard |
 | **Cost management (FinOps)** | Measured cost per AI job, and a daily budget rule for the account-wide limit | $0/month runtime with 493 titles live (2026-12-17) |
 | **Supply chain** | A weekly `pnpm audit` in CI with targeted overrides ([security-audit.yml](../.github/workflows/security-audit.yml)) | All 49 open Dependabot alerts (7 critical) closed by one coordinated vitest/vite/pool-workers upgrade ([#310](https://github.com/ramirez-ai-labs/latino-canon/pull/310)); a new advisory fails the next PR |
 
 ## Where it stands
+
+**v1.9.0.** v1.8.0 was a bigger canon you can check. v1.9.0 makes it one people can use and
+understand. The site is streaming-style: a featured title on its backdrop, a numbered Core
+Canon row and landscape rows (#377-#383), in its own Papel Picado identity (#392). A How AI
+works page shows every AI job with a live search, a live fact-check, three real incidents
+and a 10-minute audit anyone can run (#385, #388, #399). Home rows lead with editors' picks
+and rotate daily instead of following popularity (#398). The golden set grew to 104
+queries, with conversational plot and Spanish searches (#389, #396), and the first full
+groundedness run on the rewritten catalog scored 0.988. A D1 row-read outage (incident 11)
+was fixed with indexes and per-isolate caches (#394, #398). See the
+[release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.9.0).
 
 **v1.8.0.** v1.7.0 made the system hold itself to its own rules. v1.8.0 is a bigger canon
 you can check. The catalog grew from 337 to 493 titles, through festival lineups

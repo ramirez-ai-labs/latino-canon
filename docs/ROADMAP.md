@@ -493,6 +493,24 @@ facet queries first. A decision on `/feedback` is still open.
 weakest type (recall@5 0.496 on 2026-12-17), so item 5 comes next, then 5b. Then run the
 curation eval against v2.
 
+### December: a streaming site you can check (v1.9.0)
+
+- [x] **Streaming-style site:** dark default and poster-first cards (#377), TMDB backdrops in R2
+  (#378, #379), a featured-title billboard, numbered Core Canon row and landscape rows
+  (#380-#383), and the Papel Picado identity (#392).
+- [x] **How AI works:** every AI job in plain language, a live search, a live fact-check (#385,
+  #388), and the talk's story: three real incidents and the 10-minute audit (#399).
+- [x] **Search:** 7 conversational golden queries, 104 in all (#389); unsupported inferred
+  filters at half weight (#396). Recall@5 0.81.
+- [x] **Groundedness:** first full v3 run on the rewritten catalog, 0.988 on 491 blurbs.
+- [x] **Reliability:** the D1 row-read outage (incident 11) fixed with indexes and per-isolate
+  caches (#394, #398). Home rows lead with editors' picks and rotate daily (#398).
+- [x] **Release v1.9.0.**
+
+**Next (2026-12-18):** "telenovela parody series" lost Jane the Virgin after #396: the cleaned
+query "parody series" keyword-matches titles named "... The Series" (5b). A card byline that
+names who earned `led_by` (Immediate 3). Facet queries stay the weakest type.
+
 ## Immediate (do first — small, high-visibility)
 
 1. ~~**Fix the two empty homepage collections.**~~ **Done.** Core Canon populated

@@ -66,7 +66,8 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Status
 
-**v1.8.0** ([release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.8.0)).
+**v1.9.0** ([release notes](https://github.com/ramirez-ai-labs/latino-canon/releases/tag/latino-canon-v1.9.0)): a streaming-style site, a page that shows every place AI touches the canon
+and where it went wrong, and home rows that lead with editors' picks instead of popularity.
 What's next is in [docs/ROADMAP.md](docs/ROADMAP.md); how it's run in production, with eleven real
 incidents and their fixes, is in [docs/operations/monitoring.md](docs/operations/monitoring.md).
 
