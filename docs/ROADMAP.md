@@ -512,6 +512,13 @@ curation eval against v2.
    **Correction (2026-09-24):** the judge did run, but it never saw the source text, so
    0.486 wasn't a real score - see Week 4 item 1.
 
+3. **A card byline that names the person who earned `led_by`.** Cards name a title by its
+   first-ordered director, else its first-ordered creator, in TMDB's order. For a series
+   with a non-Latino co-creator listed first, the card reads that person's name beside
+   "Latino-directed": *One Day at a Time* showed "Mike Royce". Migration 0040 reorders that
+   title's creators by hand, and a re-ingest would undo it. The fix: an editor-set lead
+   (or a per-credit flag) that `hydrateCards` and the title page prefer.
+
 ~~D1 migrations were entirely manual.~~ **Done.** Every migration in this project had
 to be applied to production by hand via `wrangler d1 migrations apply --remote`
 after merge — including one (0004) that was simply forgotten about for a day.
