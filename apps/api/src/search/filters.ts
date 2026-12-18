@@ -16,6 +16,13 @@ export function filterToSql(
   filters: SearchFilters,
   titleAlias = "t",
   paramOffset = 0,
+  /**
+   * Collections only: a model tag below this confidence doesn't count toward a theme or
+   * inclusion-type filter. Search leaves it unset (unchanged ranking, no eval needed).
+   * Found 2026-12-18: Border Stories held three titles on 0.2-confidence model tags that
+   * the site never shows (MODEL_TAG_DISPLAY_THRESHOLD).
+   */
+  minModelConfidence?: number,
 ): { where: string; params: (string | number)[] } {
   const clauses: string[] = [];
   const params: (string | number)[] = [];
@@ -72,10 +79,13 @@ export function filterToSql(
   return { where: clauses.join(" AND "), params };
 
   function tagExists(kind: string, placeholder: string): string {
+    // A number we own, never user input, so it's inlined rather than bound.
+    const confidence =
+      minModelConfidence === undefined ? "" : ` AND (tt.source != 'model' OR tt.confidence >= ${Number(minModelConfidence)})`;
     return `EXISTS (
       SELECT 1 FROM title_tags tt
       JOIN tags g ON g.id = tt.tag_id
-      WHERE tt.title_id = ${titleAlias}.id AND g.kind = '${kind}' AND g.slug = ${placeholder}
+      WHERE tt.title_id = ${titleAlias}.id AND g.kind = '${kind}' AND g.slug = ${placeholder}${confidence}
     )`;
   }
 }

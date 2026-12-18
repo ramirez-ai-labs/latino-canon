@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { SearchFilters } from "@latino-canon/core";
 import type { Env } from "../bindings.js";
-import { browseTitles } from "../db/browse.js";
+import { smartCollectionHits } from "../db/browse.js";
 import { hydrateCards } from "../db/cards.js";
 
 export const collectionsRoute = new Hono<{ Bindings: Env }>();
@@ -28,7 +28,9 @@ const collectionMemo = new Map<string, { at: number; body: unknown }>();
  */
 collectionsRoute.get("/:slug", async (c) => {
   const slug = c.req.param("slug");
-  const memoKey = `${c.env.CF_VERSION_METADATA?.id ?? "local"}:${slug}`;
+  // The UTC day is in the key: smart collections rotate daily (smartCollectionHits).
+  const day = Math.floor(Date.now() / 86_400_000);
+  const memoKey = `${c.env.CF_VERSION_METADATA?.id ?? "local"}:${day}:${slug}`;
   const memo = collectionMemo.get(memoKey);
   if (memo && Date.now() - memo.at < COLLECTION_TTL_MS) return c.json(memo.body);
 
@@ -41,7 +43,7 @@ collectionsRoute.get("/:slug", async (c) => {
 
   let hits;
   if (col.kind === "smart" && col.smart_query) {
-    hits = await browseTitles(c.env, JSON.parse(col.smart_query) as SearchFilters, 48);
+    hits = await smartCollectionHits(c.env, JSON.parse(col.smart_query) as SearchFilters, 48, day);
   } else {
     const { results } = await c.env.DB.prepare(
       "SELECT title_id AS titleId, (100 - ord) AS score FROM collection_items WHERE collection_id = ? ORDER BY ord",
@@ -61,6 +63,9 @@ collectionsRoute.get("/:slug", async (c) => {
   };
   // Only real slugs reach here (a miss returned 404 above), so the map stays as small as
   // the collections table.
+  // Yesterday's (or the last deploy's) entries can't be read again: drop them.
+  const prefix = memoKey.slice(0, memoKey.lastIndexOf(":") + 1);
+  for (const key of collectionMemo.keys()) if (!key.startsWith(prefix)) collectionMemo.delete(key);
   collectionMemo.set(memoKey, { at: Date.now(), body });
   return c.json(body);
 });

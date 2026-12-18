@@ -163,14 +163,6 @@ export const getBlurbGateDaily = (days = 14) => apiFetch<{ days: BlurbGateDay[] 
 export const listEvalRuns = (limit = 20, type?: EvalRun["evalType"]) =>
   apiFetch<{ runs: EvalRun[] }>(`/eval-runs?limit=${limit}${type ? `&type=${type}` : ""}`);
 
-export async function listRecentTitles(limit = 5): Promise<Title[]> {
-  const res = await apiFetch<{ titleIds: string[] }>(`/titles?recent=1&limit=${limit}`);
-  const titles = await Promise.all(
-    res.titleIds.map((id) => getTitle(id).catch(() => null))
-  );
-  return titles.filter((t): t is Title => t !== null);
-}
-
 /** A cached backdrop's URL, or null when the title has none (the page falls back to the poster). */
 export function backdropUrl(key: string | null | undefined): string | null {
   if (!key) return null;
