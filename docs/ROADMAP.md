@@ -506,10 +506,13 @@ curation eval against v2.
 - [x] **Reliability:** the D1 row-read outage (incident 11) fixed with indexes and per-isolate
   caches (#394, #398). Home rows lead with editors' picks and rotate daily (#398).
 - [x] **Release v1.9.0.**
+- [x] **Search, after v1.9.0:** keyword weight halved when no title matches more than half the
+  query (#405), and TMDB keywords indexed and embedded (#404). Recall@5 0.820 to 0.867, facet
+  0.559 to 0.734; "telenovela parody series" finds Jane the Virgin again.
 
-**Next (2026-12-18):** "telenovela parody series" lost Jane the Virgin after #396: the cleaned
-query "parody series" keyword-matches titles named "... The Series" (5b). A card byline that
-names who earned `led_by` (Immediate 3). Facet queries stay the weakest type.
+**Next (2026-12-19):** "Mexican family stories from the 90s" lost My Family and Selena after
+the keyword backfill ("family" matches many titles' keywords). A card byline that names who
+earned `led_by` (Immediate 3). Facet queries are still the weakest type, now at 0.734.
 
 ## Immediate (do first — small, high-visibility)
 

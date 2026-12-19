@@ -44,7 +44,7 @@ Every document, grouped by reader: [docs/README.md](docs/README.md).
 |---|---|
 | **AI jobs** | Search that reads meaning (EN + ES) · suggested inclusion tags · "why it matters" notes written from cited sources · a second AI that fact-checks each note · an MCP server for AI assistants |
 | **How it's checked** | Search tested after every deploy against a golden set, with a gate on drops · notes published only when every claim is backed · tool use scored on 41 requests · results public on the [Evals page](https://latino-canon-web.ai-builders-studio-latinx.workers.dev/eval) |
-| **Latest numbers (2026-12-18)** | Search recall@5 **0.812** on 104 test searches · note claims backed by a source **0.988** · assistant requests handled right **95%** |
+| **Latest numbers (2026-12-19)** | Search recall@5 **0.867** on 104 test searches · note claims backed by a source **0.988** · assistant requests handled right **95%** |
 | **Stack** | Four Cloudflare Workers (web, api, ingest, mcp) · Next.js 15 · Hono · D1 + FTS5 · Vectorize (`bge-m3`) · Workers AI (open Llama models) · all on the free tier |
 | **Honest gaps** | Half-remembered plots in Spanish still miss too often; facet queries (genre, era) are the weakest type. Both are measured, not hidden. |
 
