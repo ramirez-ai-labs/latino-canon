@@ -16,8 +16,11 @@ export const dynamic = "force-dynamic";
  *  Genre/decade asks are the weakest query type, so the placeholder isn't one any more. */
 const EXAMPLE_QUERIES = [
   // Was "dos hermanas regresan a su viejo barrio en Los Ángeles": after #396's reweighting
-  // (2026-12-18) it put Barrio Triste first and Vida second. This phrasing has Vida first.
-  "dos hermanas vuelven a su barrio en el este de Los Ángeles",
+  // (2026-12-18) it put Barrio Triste first and Vida second. Then "dos hermanas vuelven a su
+  // barrio en el este de Los Ángeles" (#401), until the TMDB keyword backfill (#404,
+  // 2026-12-19) dropped Vida to fourth. Naming the neighborhood has Vida first. Check
+  // the chips again after any ranking or index change.
+  "dos hermanas vuelven a Boyle Heights",
   "cousins trying to save their grandpa's taco shop",
   "brother and sister flee Guatemala for the United States",
 ];
