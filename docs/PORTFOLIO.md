@@ -16,7 +16,7 @@ or PR that shows it, with the number it moved.
 
 | Skill | Where it shows | Result |
 |---|---|---|
-| **Hybrid retrieval (RAG)** | BM25 over D1 FTS5 + `bge-m3` embeddings in Vectorize, fused with weighted reciprocal rank fusion ([hybrid.ts](../apps/api/src/search/hybrid.ts)) | recall@5 **0.812**, recall@10 **0.872** on a 104-query golden set (2026-12-18) |
+| **Hybrid retrieval (RAG)** | BM25 over D1 FTS5 + `bge-m3` embeddings in Vectorize, fused with weighted reciprocal rank fusion ([hybrid.ts](../apps/api/src/search/hybrid.ts)) | recall@5 **0.867**, recall@10 **0.920** on a 104-query golden set (2026-12-19) |
 | **LLM query understanding, with guardrails** | The LLM extracts filters only; inferred filters re-rank, explicit ones exclude ([run-search.ts](../apps/api/src/search/run-search.ts)); retrieval runs on the user's own words [#215](https://github.com/ramirez-ai-labs/latino-canon/pull/215), [#284](https://github.com/ramirez-ai-labs/latino-canon/pull/284) | recall@5 0.680 → **0.806** after one wrong filter guess stopped excluding answers; genre/era/kind queries **0.564 → 0.764** |
 | **Grounded generation with citations** | "Why it matters" notes written only from supplied sources, citing them inline; OMDb awards as a source ([prompts.ts](../packages/core/src/prompts.ts), [blurb-sources.ts](../packages/core/src/blurb-sources.ts)) | Every note shows the sources behind its claims |
 | **LLM-as-judge, versioned** | A 70B groundedness judge frozen at v3; runs from before it saw source text are kept and labeled invalid ([run-groundedness.ts](../packages/eval/src/run-groundedness.ts)) | Scores only compare within a judge version; the record is corrected, never deleted |

@@ -93,7 +93,8 @@ words; when the LLM rewrite produced cleaned text, hybrid search also runs it by
 splitting lexical's weight into `[1,1,1]` (#284). When no title matches more than half
 of the query's words, keyword weight is halved to level with semantic (`keywordCoverage`). Keyword search drops English and Spanish
 stopwords, which would otherwise match as FTS prefixes ("un"* → *Unscrupulous*). `MIN_SEMANTIC_SCORE = 0.35` is
-a deliberate recall@10 trade-off, documented in `semantic.ts`.
+a deliberate recall@10 trade-off, documented in `semantic.ts`. TMDB keywords (#404) are
+indexed and embedded but never shown: TMDB users write them.
 
 A hybrid query that names a title (title, original title or alias after accent and case
 folding, optionally with a trailing year) pins that title first on page 1, before the
@@ -230,8 +231,8 @@ cache and a rate limit in front of it, and add its measured cost to the budget t
 1. **No daily cap on `/search`.** The per-client limit (30/min) stops bursts, but many
    IPs or one sustained caller can still drain the budget. Nothing tracks cumulative
    neuron spend in code (ROADMAP #15).
-2. **Spanish plot search lags where keywords collide.** On the 28-query Spanish set,
-   recall@5 is 0.835, and every original-title and person query passes. The misses are
+2. **Spanish plot search lags where keywords collide.** On the 31-query Spanish set,
+   recall@5 is 0.853 (2026-12-19), and every original-title and person query passes. The misses are
    translated queries whose English originals also miss, and Spanish words that
    keyword-match the wrong title ("casa mágica" → *Casa Grande*); lexical is weighted
    2:1 in RRF (ROADMAP 5b).
@@ -278,8 +279,8 @@ See `docs/ROADMAP.md` for the authoritative list. Current order:
    v4 judge is worth the version break (Known Limitation 3), starting from a labeled set
    of its false flags and misses.
 2. Facet and Spanish ranking: search on the user's original words and let the LLM
-   extract filters only (item 5); Spanish keyword collisions (5b). Facet (0.639 on
-   2026-09-30) is the weakest query type; with 8-10 queries per category, one query moves
+   extract filters only (item 5); Spanish keyword collisions (5b). Facet (0.734 on
+   2026-12-19, after the TMDB keyword backfill) is the weakest query type; with 8-10 queries per category, one query moves
    a category's recall@5 by 0.1 or more between runs.
 3. Design: the streaming layout (#377-#383) and Papel Picado (#392) shipped. Next, the
    card byline that names who earned `led_by` (ROADMAP Immediate 3), and title-page polish
