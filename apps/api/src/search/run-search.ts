@@ -72,7 +72,11 @@ export async function runSearch(
   const all: SearchFilters = { ...definedInferred, ...explicit };
   const inferred: SearchFilters = Object.fromEntries(Object.entries(definedInferred).filter(([k]) => !(k in explicit)));
 
-  if (!query || (Object.keys(all).length > 0 && isFillerQuery(opts.cleanedQuery ?? query, all.genre))) {
+  // Either the user's own words or the rewrite's cleaned text can show a genre-only ask.
+  // Found live 2026-12-19: the rewrite translated "caricaturas" to "caricatures", a word
+  // no list holds, so the cleaned text alone kept it a boosted search of mostly live action.
+  const genreOnly = (text: string | undefined): boolean => text !== undefined && isFillerQuery(text, all.genre);
+  if (!query || (Object.keys(all).length > 0 && (genreOnly(opts.cleanedQuery ?? query) || genreOnly(query)))) {
     const sort = query ? "popular" : (opts.sort ?? "popular");
     let hits = await browseTitles(env, all, limit, offset, sort);
     if (hits.length > 0) return { hits, applied: all, dropped: [], filterMode: "strict", degraded };
