@@ -90,7 +90,8 @@ D1 FTS5 (BM25) and Vectorize (`bge-m3`, 1024-dim, multilingual) run in parallel 
 fused with RRF (`k=60`, weights `[2,1]` favoring lexical). The weights were tuned against
 the golden set, so don't retune them without an eval run. Retrieval runs on the user's own
 words; when the LLM rewrite produced cleaned text, hybrid search also runs it by keyword,
-splitting lexical's weight into `[1,1,1]` (#284). Keyword search drops English and Spanish
+splitting lexical's weight into `[1,1,1]` (#284). When no title matches more than half
+of the query's words, keyword weight is halved to level with semantic (`keywordCoverage`). Keyword search drops English and Spanish
 stopwords, which would otherwise match as FTS prefixes ("un"* → *Unscrupulous*). `MIN_SEMANTIC_SCORE = 0.35` is
 a deliberate recall@10 trade-off, documented in `semantic.ts`.
 
