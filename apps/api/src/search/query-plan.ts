@@ -27,7 +27,7 @@ const FILLER_WORDS = new Set([
  * 16 animated titles never surfaced behind Nine Queens and Monos.
  */
 const GENRE_ONLY_WORDS: Partial<Record<string, RegExp>> = {
-  Animation: /\b(animated|animations?|cartoons?|caricaturas?|monitos|dibujitos|dibujos( animados)?|anime|animad[oa]s?|animacion)\b/g,
+  Animation: /\b(animated|animations?|cartoons?|caricatur(a|e)s?|monitos|dibujitos|dibujos( animados)?|anime|animad[oa]s?|animacion)\b/g,
   Documentary: /\b(documentar(y|ies)|documentales?|docs?)\b/g,
 };
 

@@ -26,6 +26,8 @@ describe("isFillerQuery", () => {
   it("counts a word that only restates the query's genre as filler (found live: 'cartoons')", () => {
     expect(isFillerQuery("cartoons", "Animation")).toBe(true);
     expect(isFillerQuery("caricaturas", "Animation")).toBe(true);
+    // The rewrite translates it (found live 2026-12-19).
+    expect(isFillerQuery("caricatures", "Animation")).toBe(true);
     expect(isFillerQuery("películas de dibujos animados", "Animation")).toBe(true);
     expect(isFillerQuery("documentales", "Documentary")).toBe(true);
   });
