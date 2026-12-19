@@ -72,7 +72,7 @@ export async function runSearch(
   const all: SearchFilters = { ...definedInferred, ...explicit };
   const inferred: SearchFilters = Object.fromEntries(Object.entries(definedInferred).filter(([k]) => !(k in explicit)));
 
-  if (!query || (Object.keys(all).length > 0 && isFillerQuery(opts.cleanedQuery ?? query))) {
+  if (!query || (Object.keys(all).length > 0 && isFillerQuery(opts.cleanedQuery ?? query, all.genre))) {
     const sort = query ? "popular" : (opts.sort ?? "popular");
     let hits = await browseTitles(env, all, limit, offset, sort);
     if (hits.length > 0) return { hits, applied: all, dropped: [], filterMode: "strict", degraded };

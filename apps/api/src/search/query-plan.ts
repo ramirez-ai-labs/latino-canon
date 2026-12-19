@@ -17,14 +17,30 @@ const FILLER_WORDS = new Set([
   "a", "an", "the", "of", "and", "some", "any", "de", "del", "el", "la", "los", "las", "y", "unas", "unos",
 ]);
 
-/** True when the text left after filter extraction names no title, person, or plot. */
-export function isFillerQuery(query: string): boolean {
-  const tokens = query
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
+/**
+ * Genre words that are the whole ask on their own, matched after accents are stripped.
+ * Only these two genres: a word like "music" or "crime" is as often a plot ("a boy who
+ * wants to be a musician" is Coco, which isn't genre=Music), so those stay searchable text.
+ *
+ * Found live 2026-12-19: the rewrite read "cartoons" as genre=Animation but left the word
+ * in its cleaned text, so the query wasn't filter-only, the genre only boosted, and 8 of the
+ * 16 animated titles never surfaced behind Nine Queens and Monos.
+ */
+const GENRE_ONLY_WORDS: Partial<Record<string, RegExp>> = {
+  Animation: /\b(animated|animations?|cartoons?|caricaturas?|monitos|dibujitos|dibujos( animados)?|anime|animad[oa]s?|animacion)\b/g,
+  Documentary: /\b(documentar(y|ies)|documentales?|docs?)\b/g,
+};
+
+/**
+ * True when the text left after filter extraction names no title, person, or plot.
+ * Pass the query's genre so a word that only restates it ("cartoons" with
+ * genre=Animation) counts as filler too.
+ */
+export function isFillerQuery(query: string, genre?: string): boolean {
+  let text = query.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+  const genreWords = genre ? GENRE_ONLY_WORDS[genre] : undefined;
+  if (genreWords) text = text.replace(genreWords, " ");
+  const tokens = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   return tokens.every((t) => FILLER_WORDS.has(t));
 }
 
@@ -109,7 +125,7 @@ const FILTER_EVIDENCE: { [K in keyof SearchFilters]-?: Partial<Record<string, Re
     UY: /\buruguay\b/, ES: /\b(spain|espana)\b/, US: /\b(united states|usa|estados unidos)\b/,
   },
   genre: {
-    Animation: /\b(animated|animation|cartoons?|anime|animad[oa]s?|animacion|dibujos)\b/,
+    Animation: /\b(animated|animations?|cartoons?|caricaturas?|monitos|dibujitos|anime|animad[oa]s?|animacion|dibujos)\b/,
     Family: /\b(kids|children|family friendly|ninos|infantil(es)?|for the whole family)\b/,
     Comedy: /\b(comed(y|ies)|comedias?|funny|sitcoms?|parod(y|ies)|parodias?|stand ?up|humou?r|comic[ao]?)\b/,
     Drama: /\b(dramas?|dramatic[ao]?)\b/,
