@@ -31,6 +31,8 @@ export interface TmdbDetails {
   popularity: number;
   adult: boolean; // TMDB adult content flag - exclude if true
   genres: string[]; // TMDB genre names, e.g. "Animation" - always present on this endpoint
+  /** TMDB keyword names, minus NON_STORY_KEYWORDS. null = the block was missing - unknown. */
+  keywords: string[] | null;
   /** Whether any offer exists, from watch/providers. null = the block was missing - unknown. */
   watch: WatchFlags | null;
   credits: {
@@ -159,6 +161,8 @@ interface TmdbRaw {
   // Present on every /movie/{id} and /tv/{id} detail response (distinct from the
   // genre_ids-only shape on search/list endpoints) - no extra API call needed.
   genres?: TmdbGenreRaw[];
+  // Appended to the same call. Movies nest the list under `keywords`, series under `results`.
+  keywords?: { keywords?: TmdbGenreRaw[]; results?: TmdbGenreRaw[] };
   // Appended to the same call: offers per country (ISO 3166-1), from JustWatch.
   "watch/providers"?: { results?: Record<string, TmdbWatchRegionRaw> };
 }
@@ -196,10 +200,20 @@ export function watchFlags(block: TmdbRaw["watch/providers"]): WatchFlags | null
   return { us: hasOffers(results.US), anywhere: Object.values(results).some(hasOffers) };
 }
 
+/** Tags about the credits roll rather than the story. They'd only add noise to the index. */
+const NON_STORY_KEYWORDS = new Set(["aftercreditsstinger", "duringcreditsstinger"]);
+
+/** A missing block is null, not "no keywords", so a partial response can't erase a stored list. */
+export function keywordNames(block: TmdbRaw["keywords"]): string[] | null {
+  const list = block?.keywords ?? block?.results;
+  if (!Array.isArray(list)) return null;
+  return list.map((k) => k.name).filter((name) => !NON_STORY_KEYWORDS.has(name));
+}
+
 /** Full details + credits for a resolved id. */
 export async function fetchTmdbDetails(env: Env, id: number, kind: "film" | "series" | "special"): Promise<TmdbDetails> {
   const path = kind === "series" ? "tv" : "movie";
-  const url = `${BASE}/${path}/${id}?append_to_response=credits,external_ids,watch/providers&api_key=${env.TMDB_API_KEY}`;
+  const url = `${BASE}/${path}/${id}?append_to_response=credits,external_ids,watch/providers,keywords&api_key=${env.TMDB_API_KEY}`;
   const raw = await fetchJson<TmdbRaw>(url);
 
   const releaseDate = raw.release_date || raw.first_air_date || "";
@@ -224,6 +238,7 @@ export async function fetchTmdbDetails(env: Env, id: number, kind: "film" | "ser
     popularity: raw.popularity ?? 0,
     adult: raw.adult ?? false, // TMDB adult content flag
     genres: (raw.genres ?? []).map((g) => g.name),
+    keywords: keywordNames(raw.keywords),
     watch: watchFlags(raw["watch/providers"]),
     credits: mapCredits(raw),
   };

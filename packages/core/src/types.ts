@@ -112,6 +112,9 @@ export interface Title {
   oscarWin: string | null;
   /** TMDB genre names (e.g. "Animation"). Empty until backfilled/ingested with it. */
   genres: string[];
+  /** TMDB keywords ("superhero"). Ingest indexes and embeds them; the api doesn't serve them,
+   *  so it's absent there. null = not fetched yet. */
+  keywords?: string[] | null;
   /** null = not yet classified - unknown, not "general". See taxonomy.ts. */
   contentAdvisory: ContentAdvisory | null;
   /** null = not checked against TMDB yet - unknown, not "nowhere". */

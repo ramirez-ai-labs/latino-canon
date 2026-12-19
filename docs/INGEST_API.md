@@ -266,6 +266,21 @@ rebuild is needed.
 
 ---
 
+### `POST /backfill-keywords` (Admin)
+
+Fetch TMDB's keywords ("superhero", "military dictatorship") for titles whose `keywords` is still
+null and re-index each title's keyword-search row. A title TMDB lists none for gets `[]`, so it isn't
+asked again. At most 20 titles a call. New ingests store their own.
+
+**Request:** `{ "limit": 20 }` · **Response:** `{ "checked": 20, "updated": 15, "none": 5, "errors": [], "remaining": 475 }`
+
+**Run all of it:** Actions → **Backfill keywords**. It loops until nothing is left, then rebuilds
+vectors and clears the search cache, because keywords are part of each title's embedding text.
+
+**Cost:** 0 neurons for the backfill; the vector rebuild is about 0.1k.
+
+---
+
 ### `POST /backfill-content-advisory` (Admin)
 
 Classify `general` / `mature` for titles whose `content_advisory` is still null, using the

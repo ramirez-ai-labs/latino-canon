@@ -61,6 +61,7 @@ export function normalizeTitle(
     contextNotes: [],
     oscarWin: null,
     genres: details.genres,
+    keywords: details.keywords,
     // Classified separately from the main ingest pipeline (see ai.ts's
     // classifyContentAdvisory) - null here means "not yet classified", not "general".
     contentAdvisory: null,
