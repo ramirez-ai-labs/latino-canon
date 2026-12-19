@@ -472,6 +472,45 @@ export const ingestOpenApiSpec = {
         },
       },
     },
+    "/backfill-keywords": {
+      post: {
+        summary: "Backfill TMDB keywords",
+        description:
+          "Fetch TMDB keywords for titles whose keywords are still NULL and re-index them for keyword search - no " +
+          "Workers AI neurons. At most 20 titles a call; repeat until remaining is 0, then run /rebuild-vectors " +
+          "and /rebuild-search-cache, since keywords are part of the embedding text.",
+        tags: ["Admin"],
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: false,
+          content: {
+            "application/json": {
+              schema: { type: "object", properties: { limit: { type: "number", default: 20, maximum: 20 } } },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Backfill result",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    checked: { type: "number" },
+                    updated: { type: "number" },
+                    none: { type: "number", description: "TMDB lists no keywords" },
+                    errors: { type: "array", items: { type: "string" } },
+                    remaining: { type: "number", description: "Titles still unchecked" },
+                  },
+                },
+              },
+            },
+          },
+          "401": { description: "Unauthorized" },
+        },
+      },
+    },
     "/regenerate-blurbs": {
       post: {
         summary: "Rewrite old blurbs under the current prompt",

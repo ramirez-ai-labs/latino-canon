@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../bindings.js";
-import { fetchTmdbDetails, resolveTmdbId, watchFlags } from "./tmdb.js";
+import { fetchTmdbDetails, keywordNames, resolveTmdbId, watchFlags } from "./tmdb.js";
 
 const env = { TMDB_API_KEY: "test-key" } as Env;
 
@@ -166,7 +166,7 @@ describe("fetchTmdbDetails", () => {
     const details = await fetchTmdbDetails(env, 1902, "film");
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0]?.[0]).toContain("append_to_response=credits,external_ids,watch/providers");
+    expect(fetchMock.mock.calls[0]?.[0]).toContain("append_to_response=credits,external_ids,watch/providers,keywords");
     expect(details.watch).toEqual({ us: true, anywhere: true });
   });
 
@@ -258,5 +258,18 @@ describe("watchFlags", () => {
   it("a missing block is unknown (null), never 'nowhere' - so it can't hide a working link", () => {
     expect(watchFlags(undefined)).toBeNull();
     expect(watchFlags({})).toBeNull();
+  });
+});
+
+describe("keywordNames", () => {
+  it("reads a movie's list and a series' list, dropping tags about the credits roll", () => {
+    expect(keywordNames({ keywords: [{ id: 1, name: "superhero" }, { id: 2, name: "aftercreditsstinger" }] })).toEqual(["superhero"]);
+    expect(keywordNames({ results: [{ id: 3, name: "telenovela" }] })).toEqual(["telenovela"]);
+  });
+
+  it("an empty list is an answer, a missing block is unknown (null)", () => {
+    expect(keywordNames({ keywords: [] })).toEqual([]);
+    expect(keywordNames(undefined)).toBeNull();
+    expect(keywordNames({})).toBeNull();
   });
 });

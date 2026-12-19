@@ -22,6 +22,7 @@ export default {
    *   POST /backfill-gender           { limit?: number }      → TMDB-only, no Workers AI neurons
    *   POST /backfill-genres           { limit?: number }      → TMDB-only, no Workers AI neurons
    *   POST /backfill-backdrops        { limit?: number }      → TMDB + R2 only, no neurons; ≤20 a call
+   *   POST /backfill-keywords         { limit?: number }      → TMDB-only, no neurons; ≤20 a call
    *   POST /backfill-content-advisory { limit?: number }      → LLM classification (small model)
    *   POST /regenerate-blurbs  { limit?, dryRun?, overrideReason? } → rewrite old blurbs; replace
    *                                                               only those that pass the gate (70B;
@@ -353,6 +354,40 @@ export default {
       }
       const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM titles WHERE tmdb_id IS NOT NULL AND backdrop_key IS NULL").first<{ n: number }>();
       return Response.json({ checked: titles.length, cached, none, errors, remaining: left?.n ?? 0 });
+    }
+
+    // TMDB-only, no Workers AI neurons. Keywords feed titles_fts's tags column, so each title
+    // is re-indexed in the same batch. They're also embedded: run /rebuild-vectors and
+    // /rebuild-search-cache once `remaining` is 0 (backfill-keywords.yml does all three).
+    // Safe to re-run: only touches rows still NULL, and a title TMDB lists none for gets '[]'.
+    if (req.method === "POST" && url.pathname === "/backfill-keywords") {
+      const { limit } = (await req.json().catch(() => ({}))) as { limit?: number };
+      const batch = Math.min(Math.max(1, limit ?? 20), 20);
+      const { results: titles } = await env.DB.prepare(
+        "SELECT id, tmdb_id, kind FROM titles WHERE tmdb_id IS NOT NULL AND keywords IS NULL LIMIT ?",
+      )
+        .bind(batch)
+        .all<{ id: string; tmdb_id: number; kind: "film" | "series" | "special" }>();
+
+      let updated = 0;
+      let none = 0;
+      const errors: string[] = [];
+      for (const t of titles) {
+        try {
+          const { keywords } = await fetchTmdbDetails(env, t.tmdb_id, t.kind);
+          if (!keywords) throw new Error("TMDB response had no keywords block");
+          await env.DB.batch([
+            env.DB.prepare("UPDATE titles SET keywords = ? WHERE id = ?").bind(JSON.stringify(keywords), t.id),
+            ...reindexFts(env, t.id),
+          ]);
+          if (keywords.length > 0) updated++;
+          else none++;
+        } catch (err) {
+          errors.push(`${t.id}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+      const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM titles WHERE tmdb_id IS NOT NULL AND keywords IS NULL").first<{ n: number }>();
+      return Response.json({ checked: titles.length, updated, none, errors, remaining: left?.n ?? 0 });
     }
 
     // LLM-classified (see classifyContentAdvisory) - reads synopsis directly from D1

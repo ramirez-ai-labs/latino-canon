@@ -45,6 +45,7 @@ const title = (id: string, popularity: number): Title => ({
   contextNotes: [],
   oscarWin: null,
   genres: [],
+  keywords: null,
   contentAdvisory: null,
   watch: null,
 });

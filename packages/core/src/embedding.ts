@@ -18,6 +18,7 @@ export function titleEmbeddingText(t: {
   synopsis: string | null;
   themes: readonly string[];
   genres: readonly string[];
+  keywords: readonly string[];
 }): string {
   const themeLabels = t.themes.map((slug) => THEME_LABELS[slug as Theme] ?? slug);
   return [
@@ -26,6 +27,7 @@ export function titleEmbeddingText(t: {
     t.synopsis,
     t.genres.length ? `Genres: ${t.genres.join(", ")}` : null,
     themeLabels.length ? `Themes: ${themeLabels.join(", ")}` : null,
+    t.keywords.length ? `Keywords: ${t.keywords.join(", ")}` : null,
   ]
     .filter(Boolean)
     .join("\n");
