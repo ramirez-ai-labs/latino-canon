@@ -42,6 +42,41 @@ export async function lexicalSearch(
 }
 
 /**
+ * The largest share of the query's content words that any one title matches, 0 to 1. Terms
+ * are ORed, so a title matching one word of six still ranks; this tells hybrid search how
+ * much the keyword ranking is worth (see WEAK_COVERAGE in hybrid.ts). A one-word query is
+ * always 1: whatever matched, matched all of it.
+ *
+ * Terms go in as JSON and join through json_each because D1 caps compound SELECTs at a
+ * handful of terms, so a UNION ALL per word would fail on long queries. About 1.5k rows
+ * read for a six-word query (measured 2026-12-18), on cache misses only.
+ */
+export async function keywordCoverage(env: Env, query: string, filters: SearchFilters): Promise<number> {
+  const terms = ftsTerms(query);
+  if (terms.length < 2) return 1;
+
+  const { where, params } = filterToSql(filters, "t", 1); // ?1 is the terms
+  const gate = visibilityGateSql("t", 1 + params.length);
+  const row = await env.DB.prepare(
+    `SELECT m.n AS n
+     FROM (
+       SELECT f.rowid AS rid, COUNT(*) AS n
+       FROM json_each(?1) j CROSS JOIN titles_fts f
+       WHERE f.titles_fts MATCH j.value
+       GROUP BY f.rowid
+     ) m
+     JOIN titles t ON t.rowid = m.rid
+     WHERE ${gate.clause}
+       ${where ? `AND ${where}` : ""}
+     ORDER BY m.n DESC
+     LIMIT 1`,
+  )
+    .bind(JSON.stringify(terms), ...params, ...gate.params)
+    .first<{ n: number }>();
+  return (row?.n ?? 0) / terms.length;
+}
+
+/**
  * English and Spanish function words. Every token becomes a *prefix* term, so a stopword
  * doesn't just add noise - it matches unrelated titles: "un"* matches The Unscrupulous
  * Ones, "de"* Death of a Bureaucrat, "la"* every "Last" and "Latino". Until 2026-09-27 the
@@ -61,15 +96,20 @@ const STOPWORDS = new Set([
 ]);
 
 /**
- * Turn a user string into a safe FTS5 MATCH expression: quote each token as a prefix
- * term and OR them. Drops FTS operator characters and stopwords (see STOPWORDS).
+ * A user string as safe FTS5 prefix terms. Drops FTS operator characters and stopwords
+ * (see STOPWORDS).
  */
-export function toFtsMatch(query: string): string | null {
-  const tokens = query
+function ftsTerms(query: string): string[] {
+  return query
     .toLowerCase()
     .replace(/["()*:^,.;!?¿¡-]/g, " ")
     .split(/\s+/)
-    .filter((t) => t.length > 1 && !STOPWORDS.has(t));
-  if (tokens.length === 0) return null;
-  return tokens.map((t) => `"${t}"*`).join(" OR ");
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t))
+    .map((t) => `"${t}"*`);
+}
+
+/** The terms ORed into one FTS5 MATCH expression, or null when no content word is left. */
+export function toFtsMatch(query: string): string | null {
+  const terms = ftsTerms(query);
+  return terms.length ? terms.join(" OR ") : null;
 }
