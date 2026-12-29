@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { aggregate } from "@latino-canon/eval";
-import { lexicalSearch } from "./lexical.js";
+import { keywordCoverage, lexicalSearch } from "./lexical.js";
 
 /**
  * CI regression gate for BM25 retrieval, using the real schema + the real query path
@@ -134,5 +134,27 @@ describe("lexicalSearch (fixture regression)", () => {
     // 1.0 means the FTS query, tokenizer, or ranking changed in a way worth reviewing.
     expect(scores["recall@5"]).toBe(1);
     expect(scores.mrr).toBe(1);
+  });
+});
+
+describe("keywordCoverage", () => {
+  it("is the best single title's share of the query's words, not the catalog's", async () => {
+    // Stand and Deliver has all three; "Tejano" and "bodega" are in two different titles.
+    expect(await keywordCoverage(env, "teacher inspires students", {})).toBe(1);
+    expect(await keywordCoverage(env, "Tejano bodega", {})).toBe(0.5);
+    expect(await keywordCoverage(env, "submarine volcano", {})).toBe(0);
+  });
+
+  it("a single content word is full coverage, stopwords aside", async () => {
+    expect(await keywordCoverage(env, "the teacher", {})).toBe(1);
+  });
+
+  it("only counts titles the filters allow", async () => {
+    expect(await keywordCoverage(env, "teacher inspires students", { kind: "series" })).toBe(0);
+  });
+
+  it("handles a long query - D1 caps compound SELECTs, so this can't be a UNION per word", async () => {
+    const query = "high school teacher inspires students excel calculus against long odds submarine volcano";
+    expect(await keywordCoverage(env, query, {})).toBeGreaterThan(0.5);
   });
 });

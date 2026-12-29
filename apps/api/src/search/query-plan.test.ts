@@ -22,6 +22,22 @@ describe("isFillerQuery", () => {
     expect(isFillerQuery("Selena")).toBe(false);
     expect(isFillerQuery("kids")).toBe(false);
   });
+
+  it("counts a word that only restates the query's genre as filler (found live: 'cartoons')", () => {
+    expect(isFillerQuery("cartoons", "Animation")).toBe(true);
+    expect(isFillerQuery("caricaturas", "Animation")).toBe(true);
+    // The rewrite translates it (found live 2026-12-19).
+    expect(isFillerQuery("caricatures", "Animation")).toBe(true);
+    expect(isFillerQuery("películas de dibujos animados", "Animation")).toBe(true);
+    expect(isFillerQuery("documentales", "Documentary")).toBe(true);
+  });
+
+  it("keeps the genre word when it isn't the query's genre, and keeps any real content", () => {
+    expect(isFillerQuery("cartoons")).toBe(false);
+    expect(isFillerQuery("cartoons", "Comedy")).toBe(false);
+    expect(isFillerQuery("Day of the Dead animated", "Animation")).toBe(false);
+    expect(isFillerQuery("musician", "Music")).toBe(false);
+  });
 });
 
 describe("relaxedFilterSets", () => {

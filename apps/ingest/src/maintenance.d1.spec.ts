@@ -28,6 +28,7 @@ function makeTitleRow(id: string, tmdbId: number) {
     contextNotes: [],
     oscarWin: null,
     genres: [],
+    keywords: null,
     contentAdvisory: null,
     watch: null,
   });

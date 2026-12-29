@@ -74,7 +74,9 @@ const DECADE_RE = /\b((?:19|20)\d0|\d0)s?\b/;
  * Accented and unaccented Spanish both match ("animación"/"animacion").
  */
 const GENRE_KEYWORDS: [Genre, RegExp][] = [
-  ["Animation", /\b(animated|animation|cartoons?|anime|animad[oa]s?|animaci[oó]n|dibujos animados)\b/i],
+  // "caricaturas" (Mexico), "monitos", "dibujitos" (Argentina): found live 2026-12-19,
+  // "caricaturas" set no filter and returned 40 mostly live-action titles.
+  ["Animation", /\b(animated|animations?|cartoons?|caricaturas?|monitos|dibujitos|anime|animad[oa]s?|animaci[oó]n|dibujos animados)\b/i],
   ["Documentary", /\b(documentar(y|ies)|documentales?)\b/i],
 ];
 const DECADE_WORDS: Record<string, number> = { nineties: 1990, eighties: 1980, seventies: 1970 };

@@ -2,12 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../bindings.js";
 import type { RankedHit, SearchFilters } from "@latino-canon/core";
 
-const { lexicalSearch, semanticSearch } = vi.hoisted(() => ({
+const { keywordCoverage, lexicalSearch, semanticSearch } = vi.hoisted(() => ({
+  // Keywords match every word unless a test says otherwise.
+  keywordCoverage: vi.fn<(...args: unknown[]) => Promise<number>>(() => Promise.resolve(1)),
   lexicalSearch: vi.fn<(...args: unknown[]) => Promise<RankedHit[]>>(),
   semanticSearch: vi.fn<(...args: unknown[]) => Promise<RankedHit[]>>(),
 }));
 
-vi.mock("./lexical.js", () => ({ lexicalSearch }));
+vi.mock("./lexical.js", () => ({ keywordCoverage, lexicalSearch }));
 vi.mock("./semantic.js", () => ({ semanticSearch }));
 
 const { retrieve } = await import("./hybrid.js");
@@ -79,6 +81,31 @@ describe("retrieve", () => {
     const result = await retrieve(env, { query: "q", mode: "hybrid", filters, limit: 10 });
 
     expect(result[0]?.titleId).toBe("lexical-winner");
+  });
+
+  it("mode=hybrid weighs keywords level with semantic when no title matches more than half the query's words", async () => {
+    // "super heroes": the top keyword hit had one of the two words. At 2:1 it beat a title
+    // semantic search ranked first and keywords ranked low.
+    const lexical = hits("one-word-match", ...Array.from({ length: 30 }, (_, i) => `noise-${i}`), "right-answer");
+    const semantic = hits("right-answer", ...Array.from({ length: 30 }, (_, i) => `other-${i}`), "one-word-match");
+    const top = async (coverage: number, focusQuery?: string) => {
+      lexicalSearch.mockResolvedValueOnce(lexical);
+      if (focusQuery) lexicalSearch.mockResolvedValueOnce(lexical);
+      semanticSearch.mockResolvedValueOnce(semantic);
+      keywordCoverage.mockResolvedValueOnce(coverage);
+      const result = await retrieve(env, { query: "q", focusQuery, mode: "hybrid", filters, limit: 10 });
+      return result.map((h) => h.titleId);
+    };
+
+    const strong = await top(1);
+    expect(strong.indexOf("one-word-match")).toBe(0);
+    const weak = await top(0.5);
+    // Level weights: the two rankings mirror each other, so the two titles tie.
+    expect(weak.slice(0, 2).sort()).toEqual(["one-word-match", "right-answer"]);
+
+    // With the rewrite's text searched too, both keyword lists are halved.
+    expect((await top(0.51, "focus"))[0]).toBe("one-word-match");
+    expect((await top(0.5, "focus")).slice(0, 2).sort()).toEqual(["one-word-match", "right-answer"]);
   });
 
   it("mode=hybrid returns keyword results and reports it when the embedding fails", async () => {

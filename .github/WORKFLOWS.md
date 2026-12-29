@@ -104,6 +104,12 @@ Merged seed titles are **not** ingested by a workflow. The ingest worker's daily
 - **What it does**: calls ingest's `POST /backfill-backdrops` 20 titles at a time until none are unchecked, or until a batch makes no progress (only errors)
 - **Note**: TMDB and R2 only, no Workers AI neurons; safe to re-run
 
+### backfill-keywords.yml
+- **Trigger**: manual only (`workflow_dispatch`)
+- **Purpose**: one-time catch-up, storing TMDB keywords for titles ingested before migration 0042 (new ingests store their own)
+- **What it does**: calls ingest's `POST /backfill-keywords` 20 titles at a time until none are left, then `POST /rebuild-vectors` page by page, then `POST /rebuild-search-cache`
+- **Note**: changes live ranking, so run `eval-retrieval.yml` after it. About 0.1k neurons (bge-m3 only), so it doesn't claim the 70B slot; safe to re-run
+
 ---
 
 ## Evaluation

@@ -5,10 +5,23 @@ import {
   type SearchMode,
 } from "@latino-canon/core";
 import type { Env } from "../bindings.js";
-import { lexicalSearch } from "./lexical.js";
+import { keywordCoverage, lexicalSearch } from "./lexical.js";
 import { semanticSearch } from "./semantic.js";
 
 const CANDIDATE_POOL = 40; // fetch this many from each retriever before fusing
+
+/**
+ * When no title matches more than this share of the query's words, keyword results are
+ * mostly coincidence, and their fusion weight is multiplied by WEAK_LEXICAL_FACTOR: level
+ * with semantic search instead of double. Found live: "super heroes" matches super* OR
+ * heroes*, and titles that had only one of the two filled the top results.
+ *
+ * Measured 2026-12-18 by offline replay of the 104-query golden set: recall@5 0.791 ->
+ * 0.820, Spanish 0.788 -> 0.853, no query lost recall@5. A factor of 0.25 scored higher still
+ * (0.839) but hands over more of the ranking on the strength of two or three queries.
+ */
+const WEAK_COVERAGE = 0.5;
+const WEAK_LEXICAL_FACTOR = 0.5;
 
 /**
  * The retrieval core. `hybrid` runs BM25 + dense in parallel and fuses with RRF;
@@ -48,10 +61,11 @@ export async function retrieve(
   if (mode === "lexical") return lexicalSearch(env, query, filters, limit);
   if (mode === "semantic") return (await semanticOrNull(limit)) ?? lexicalSearch(env, query, filters, limit);
 
-  const [lexical, semantic, lexicalFocus] = await Promise.all([
+  const [lexical, semantic, lexicalFocus, coverage] = await Promise.all([
     lexicalSearch(env, query, filters, CANDIDATE_POOL),
     semanticOrNull(CANDIDATE_POOL),
     hasFocus ? lexicalSearch(env, focus, filters, CANDIDATE_POOL) : Promise.resolve(null),
+    keywordCoverage(env, query, filters),
   ]);
   if (!semantic) {
     return lexicalFocus
@@ -63,6 +77,8 @@ export async function retrieve(
   // else let the route layer do a popularity sort.
   if (lexical.length === 0 && semantic.length === 0 && !lexicalFocus?.length) return [];
 
+  const trust = coverage <= WEAK_COVERAGE ? WEAK_LEXICAL_FACTOR : 1;
+
   // Keyword search on both texts, splitting lexical's weight 2 between them so the tuned
   // 2:1 keyword:semantic balance holds. Measured (2026-09-27, 97 queries): the user's own
   // words alone lifted genre/era/kind queries 0.564 -> 0.764 - the rewrite had dropped
@@ -70,7 +86,7 @@ export async function retrieve(
   // rank, where the rewrite's condensed keywords ("chamán amazónico científicos") beat
   // the full sentence ("... último de su pueblo ..." matching El pueblo vencerá).
   if (lexicalFocus) {
-    return reciprocalRankFusion([lexical, lexicalFocus, semantic], { k: 60, weights: [1, 1, 1], limit });
+    return reciprocalRankFusion([lexical, lexicalFocus, semantic], { k: 60, weights: [trust, trust, 1], limit });
   }
 
   return reciprocalRankFusion([lexical, semantic], {
@@ -82,7 +98,8 @@ export async function retrieve(
     // and zero newly-broken queries - a clean win, not a trade-off. Re-tune again once
     // the query set grows further; [3,1] measured marginally better still but starts
     // looking like overfitting to this specific 62-query sample.
-    weights: [2, 1],
+    // That holds when keywords match well; `trust` halves it when they don't.
+    weights: [2 * trust, 1],
     limit,
   });
 }

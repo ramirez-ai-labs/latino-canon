@@ -6,7 +6,7 @@ records how each number got where it is, with dates. Numbers here are as of the 
 
 ## Evaluation results
 
-*(Retrieval last refreshed 2026-12-18, against the live catalog of ~470 titles; the other
+*(Retrieval last refreshed 2026-12-19, against the live catalog of 495 titles; the other
 sections as of 2026-09-30, against 337. Both evals now run
 from CI and record to `eval_runs`; the live history is on the site's Eval page.)*
 
@@ -15,20 +15,35 @@ from CI and record to `eval_runs`; the live history is on the site's Eval page.)
 `pnpm eval:retrieval` runs the golden query set (`packages/eval/src/datasets/queries.jsonl`,
 104 queries) against the deployed `api` worker, after every api deploy (hybrid mode) and
 weekly (all modes). A run fails when hybrid recall@5 drops more than 0.03 against the last
-passing run on the same golden set. Latest run (2026-12-18, after the #394 deploy), hybrid,
-by query type, with the 2026-09-30 run on the 97-query set for comparison:
+passing run on the same golden set. Latest run (2026-12-19, after the TMDB keyword backfill),
+hybrid, by query type, with the first run on the 104-query set (2026-12-18) and the 2026-09-30
+run on the 97-query set for comparison:
 
-| query type | n | recall@5 | MRR | 2026-09-30 (n, recall@5) |
-|---|---|---|---|---|
-| known-item (exact titles, typos, aliases) | 7 | 1.000 | 1.000 | 7, 1.000 |
-| person (director/actor named) | 11 | 0.773 | 0.642 | 10, 0.800 |
-| plot (half-remembered descriptions) | 47 | 0.848 | 0.722 | 44, 0.822 |
-| facet (genre, kind, decade asks) | 8 | 0.621 | 0.601 | 8, 0.639 |
-| spanish (original titles, native plots, people) | 31 | 0.777 | 0.594 | 28, 0.861 |
-| **all** | 104 | **0.812** | 0.685 | 97, 0.829 |
+| query type | n | recall@5 | MRR | 2026-12-18 recall@5 | 2026-09-30 (n, recall@5) |
+|---|---|---|---|---|---|
+| known-item (exact titles, typos, aliases) | 7 | 1.000 | 1.000 | 1.000 | 7, 1.000 |
+| person (director/actor named) | 11 | 0.909 | 0.803 | 0.773 | 10, 0.800 |
+| plot (half-remembered descriptions) | 47 | 0.869 | 0.808 | 0.848 | 44, 0.822 |
+| facet (genre, kind, decade asks) | 8 | 0.734 | 0.830 | 0.621 | 8, 0.639 |
+| spanish (original titles, native plots, people) | 31 | 0.853 | 0.726 | 0.777 | 28, 0.861 |
+| **all** | 104 | **0.867** | 0.797 | 0.812 | 97, 0.829 |
 
-The two runs aren't on the same set, so the gate doesn't compare them: the 2026-12-18 run
-is the baseline for the 104-query set. [#389](https://github.com/ramirez-ai-labs/latino-canon/pull/389)
+Two changes on 2026-12-19 took recall@5 from 0.820 to 0.867 (recall@10 0.886 to 0.920, MRR
+0.718 to 0.797). [#405](https://github.com/ramirez-ai-labs/latino-canon/pull/405) halves the
+keyword ranking's weight when no title matches more than half the query's words, because
+keyword terms are ORed and a title sharing one word could fill the top results: 0.800 to 0.820,
+Spanish 0.820 to 0.853, measured live after deploy. [#404](https://github.com/ramirez-ai-labs/latino-canon/pull/404)
+indexes and embeds TMDB's keywords, so search can match what a film is about when its synopsis
+never says it ("super heroes" now finds *Blue Beetle*): 0.820 to 0.867 once the backfill
+re-embedded every title, with facet 0.559 to 0.734 and person 0.773 to 0.909. Each was measured
+offline against 0.791 on its own; the live run after the backfill is the first measurement of
+both together. Five misses were fixed, among them "telenovela parody series" (*Jane the
+Virgin*), lost after [#396](https://github.com/ramirez-ai-labs/latino-canon/pull/396). One
+was lost: "Mexican family stories from the 90s", where "family" now matches many titles'
+keywords and pushes *My Family* and *Selena* out of the top 5.
+
+The 97- and 104-query runs aren't on the same set, so the gate doesn't compare them: the
+2026-12-18 run was the first baseline for the 104-query set. [#389](https://github.com/ramirez-ai-labs/latino-canon/pull/389)
 added seven conversational queries (three plot, three Spanish, one person), written the way
 people type ("a boy who wants to be a musician but his family bans music") rather than
 as keyword lists, and six of the seven missed the top 4 on live search when they were added.

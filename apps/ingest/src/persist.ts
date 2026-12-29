@@ -15,24 +15,26 @@ import { embedText, embedTexts } from "./ai.js";
 export async function persistTitle(env: Env, t: Title): Promise<void> {
   const statements = [
     env.DB.prepare(
-      // The watch flags are written only when this fetch checked them: a re-ingest whose
-      // TMDB response lacked the watch/providers block keeps the last known answer rather
+      // The watch flags and keywords are written only when this fetch checked them: a re-ingest whose
+      // TMDB response lacked the block keeps the last known answer rather
       // than resetting it to "not checked" (docs/design/WHERE_TO_WATCH.md).
       `INSERT INTO titles (id, tmdb_id, imdb_id, kind, title, original_title, year_start, year_end,
          countries, languages, synopsis, popularity, runtime, genres,
-         watch_us, watch_anywhere, watch_checked_at, updated_at)
-       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17, datetime('now'))
+         watch_us, watch_anywhere, watch_checked_at, keywords, updated_at)
+       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18, datetime('now'))
        ON CONFLICT(id) DO UPDATE SET
          synopsis=excluded.synopsis, popularity=excluded.popularity, genres=excluded.genres,
          watch_us=COALESCE(excluded.watch_us, titles.watch_us),
          watch_anywhere=COALESCE(excluded.watch_anywhere, titles.watch_anywhere),
          watch_checked_at=COALESCE(excluded.watch_checked_at, titles.watch_checked_at),
+         keywords=COALESCE(excluded.keywords, titles.keywords),
          updated_at=datetime('now')`,
     ).bind(
       t.id, t.tmdbId, t.imdbId, t.kind, t.title, t.originalTitle, t.yearStart, t.yearEnd,
       JSON.stringify(t.country), JSON.stringify(t.language), t.synopsis, t.popularity, t.runtime,
       JSON.stringify(t.genres),
       t.watch ? Number(t.watch.us) : null, t.watch ? Number(t.watch.anywhere) : null, t.watch?.checkedAt ?? null,
+      t.keywords ? JSON.stringify(t.keywords) : null,
     ),
     // re-ingest is idempotent: drop this title's credits and rebuild from the fresh fetch
     env.DB.prepare(`DELETE FROM credits WHERE title_id = ?1`).bind(t.id),
@@ -65,7 +67,7 @@ export async function persistTitle(env: Env, t: Title): Promise<void> {
 
 /**
  * Rebuild one title's titles_fts row entirely from D1 - title/synopsis from `titles`,
- * people from credits, confident tag labels + genres, aliases - so no writer has to
+ * people from credits, confident tag labels + genres + TMDB keywords, aliases - so no writer has to
  * know about the columns it isn't changing. Delete-then-insert, which only works on a
  * regular (not contentless) FTS5 table; see migration 0022 for why a contentless one
  * kept stale text searchable. Call it after any write to data the index includes.
@@ -85,6 +87,8 @@ export function reindexFts(env: Env, titleId: string): D1PreparedStatement[] {
            ), '')
            || ' ' ||
            COALESCE((SELECT GROUP_CONCAT(value, ', ') FROM json_each(t.genres)), '')
+           || ' ' ||
+           COALESCE((SELECT GROUP_CONCAT(value, ', ') FROM json_each(t.keywords)), '')
          ),
          COALESCE((SELECT GROUP_CONCAT(a.alias, ', ') FROM title_aliases a WHERE a.title_id = t.id), '')
        FROM titles t WHERE t.id = ?1`,
@@ -96,7 +100,14 @@ export function reindexFts(env: Env, titleId: string): D1PreparedStatement[] {
 export async function upsertVector(env: Env, t: Title, themes: string[]): Promise<void> {
   const values = await embedText(
     env,
-    titleEmbeddingText({ title: t.title, originalTitle: t.originalTitle, synopsis: t.synopsis, themes, genres: t.genres }),
+    titleEmbeddingText({
+      title: t.title,
+      originalTitle: t.originalTitle,
+      synopsis: t.synopsis,
+      themes,
+      genres: t.genres,
+      keywords: t.keywords ?? [],
+    }),
   );
   await env.VECTORIZE.upsert([{ id: t.id, values, metadata: titleVectorMetadata(t) }]);
 }
@@ -113,7 +124,7 @@ export async function rebuildVectors(
   limit: number,
 ): Promise<{ embedded: number; total: number; nextOffset: number | null }> {
   const { results: rows } = await env.DB.prepare(
-    `SELECT t.id, t.kind, t.title, t.original_title, t.synopsis, t.year_start, t.genres,
+    `SELECT t.id, t.kind, t.title, t.original_title, t.synopsis, t.year_start, t.genres, t.keywords,
        (SELECT json_group_array(g.slug) FROM title_tags tt JOIN tags g ON g.id = tt.tag_id
         WHERE tt.title_id = t.id AND g.kind = 'theme'
           AND (tt.source != 'model' OR tt.confidence >= ?3)) AS themes
@@ -128,6 +139,7 @@ export async function rebuildVectors(
       synopsis: string | null;
       year_start: number;
       genres: string | null;
+      keywords: string | null;
       themes: string;
     }>();
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM titles").first<{ n: number }>())?.n ?? 0;
@@ -142,6 +154,7 @@ export async function rebuildVectors(
         synopsis: r.synopsis,
         themes: JSON.parse(r.themes) as string[],
         genres: JSON.parse(r.genres ?? "[]") as string[],
+        keywords: JSON.parse(r.keywords ?? "[]") as string[],
       }),
     ),
   );

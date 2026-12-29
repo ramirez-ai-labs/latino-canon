@@ -82,6 +82,10 @@ Measured on 2026-12-17, before the fix in #394 (`wrangler d1 insights --sort-by 
 | Country facets | 386k | 134 | ~2.9k |
 | Recent titles (full scan, since indexed) | 206k | 253 | ~815 |
 
+Added since: `keywordCoverage` runs once per uncached hybrid search and reads about 1.5k rows for
+a six-word query (measured 2026-12-18). At a few hundred uncached searches a day that is under 10%
+of the limit.
+
 Rules: a page or query that reads the catalog on every view gets its rows per run checked
 (`EXPLAIN QUERY PLAN` locally, `d1 insights` live) and a per-isolate cache before it ships.
 Check `d1 insights` after any change to what the home page renders. Workers Paid ($5/mo)

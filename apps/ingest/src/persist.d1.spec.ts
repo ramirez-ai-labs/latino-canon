@@ -50,6 +50,7 @@ function makeTitle(overrides: Partial<Title> = {}): Title {
     contextNotes: [],
     oscarWin: null,
     genres: [],
+    keywords: null,
     contentAdvisory: null,
     watch: null,
     ...overrides,
@@ -506,6 +507,16 @@ describe("titles_fts index integrity", () => {
     expect(await ftsMatches("fts-tags-2020", "tags:music")).toBe(true);
     expect(await ftsMatches("fts-tags-2020", "tags:faith")).toBe(false);
   });
+
+  it("indexes TMDB keywords, and a re-persist that didn't get them keeps the stored list", async () => {
+    // Found live: nothing indexed for Blue Beetle said "superhero", so no query could match it.
+    await persistTitle(env, makeTitle({ id: "fts-kw-2023", keywords: ["superhero", "alien technology"] }));
+    expect(await ftsMatches("fts-kw-2023", "tags:superhero")).toBe(true);
+    await persistTitle(env, makeTitle({ id: "fts-kw-2023", keywords: null }));
+    expect(await ftsMatches("fts-kw-2023", "tags:superhero")).toBe(true);
+    await persistTitle(env, makeTitle({ id: "fts-kw-2023", keywords: [] }));
+    expect(await ftsMatches("fts-kw-2023", "tags:superhero")).toBe(false);
+  });
 });
 
 describe("rebuildVectors", () => {
@@ -531,7 +542,7 @@ describe("rebuildVectors", () => {
   }
 
   it("writes the kind/decade metadata filter push-down depends on, with genres and only confident themes", async () => {
-    await persistTitle(env, makeTitle({ id: "zz-rebuild-2014", yearStart: 2014, genres: ["Animation"] }));
+    await persistTitle(env, makeTitle({ id: "zz-rebuild-2014", yearStart: 2014, genres: ["Animation"], keywords: ["day of the dead"] }));
     await writeTags(env, "zz-rebuild-2014", {
       classification: {
         inclusionTypes: [{ type: "led_by", confidence: 0.9 }],
@@ -552,6 +563,7 @@ describe("rebuildVectors", () => {
     expect(upserted).toEqual([{ id: "zz-rebuild-2014", metadata: { kind: "film", decade: 2010 } }]);
     expect(embedded[0]![0]).toContain("Genres: Animation");
     expect(embedded[0]![0]).toContain("Themes: Family");
+    expect(embedded[0]![0]).toContain("Keywords: day of the dead");
     expect(embedded[0]![0]).not.toContain("Faith");
   });
 

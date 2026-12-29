@@ -1,0 +1,66 @@
+name: Backfill keywords
+
+# Stores TMDB's keywords for every title ingested before migration 0042, then rebuilds
+# the vectors (keywords are part of the embedding text) and clears the search cache, so
+# no step can be forgotten. bge-m3 only, about 0.1k neurons, so it doesn't claim the
+# day's 70B slot. Manual, and safe to re-run: the backfill only touches titles whose
+# keywords are still NULL. It changes live ranking, so run eval-retrieval.yml after it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backfill-keywords
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      INGEST_URL: ${{ vars.INGEST_URL }}
+      INGEST_ADMIN_TOKEN: ${{ secrets.INGEST_ADMIN_TOKEN }}
+    steps:
+      - name: Backfill keywords, rebuild vectors, clear the search cache
+        run: |
+          post() { # path, json body -> batch.json
+            status=$(curl -sS -o batch.json -w '%{http_code}' -X POST "$INGEST_URL$1" \
+              -H "authorization: Bearer $INGEST_ADMIN_TOKEN" -H "content-type: application/json" -d "$2")
+            if [ "$status" != "200" ]; then
+              echo "::error::$1 $2 failed: HTTP $status $(cat batch.json)"
+              exit 1
+            fi
+          }
+
+          updated=0; none=0; left=0
+          for i in $(seq 1 60); do
+            post /backfill-keywords '{"limit":20}'
+            u=$(jq -r '.updated' batch.json); n=$(jq -r '.none' batch.json); left=$(jq -r '.remaining' batch.json)
+            updated=$((updated + u)); none=$((none + n))
+            echo "batch $i: $u updated, $n without keywords, $(jq -r '.errors | length' batch.json) errors; $left left"
+            jq -r '.errors[]' batch.json | sed 's/^/::warning::/'
+            # Errored titles stay NULL and come back in every batch: stop when a batch
+            # makes no progress.
+            if [ "$left" = "0" ] || [ $((u + n)) = "0" ]; then break; fi
+          done
+
+          offset=0; embedded=0
+          while [ "$offset" != "null" ]; do
+            post /rebuild-vectors "{\"offset\":$offset,\"limit\":50}"
+            embedded=$((embedded + $(jq -r '.embedded' batch.json)))
+            offset=$(jq -r '.nextOffset' batch.json)
+          done
+          echo "re-embedded $embedded titles"
+
+          post /rebuild-search-cache '{}'
+
+          {
+            echo "### Keywords"
+            echo
+            echo "**$updated** titles updated, **$none** with none on TMDB, **$left** still unfetched. **$embedded** vectors rebuilt and the search cache cleared."
+            echo
+            echo "Next: run the retrieval eval."
+          } >> "$GITHUB_STEP_SUMMARY"
